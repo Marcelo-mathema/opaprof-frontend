@@ -21,7 +21,7 @@ const DISCIPLINAS = [
 function Tab({ label, icon: Icon, active, onClick, badge }) {
   return (
     <button onClick={onClick}
-      className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all ${
+      className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-3 text-sm font-semibold border-b-2 whitespace-nowrap transition-all ${
         active ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'
       }`}>
       <Icon size={16} />
@@ -383,24 +383,24 @@ export default function Admin() {
     <Layout>
       <div className="max-w-6xl mx-auto px-4 lg:px-6 py-8">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-8">
-          <button onClick={() => navigate('/dashboard')} className="btn-ghost p-2 rounded-lg">
+        <div className="flex items-start gap-2 sm:gap-3 mb-6 sm:mb-8">
+          <button onClick={() => navigate('/dashboard')} className="btn-ghost p-2 rounded-lg flex-shrink-0" title="Voltar">
             <ArrowLeft size={18} />
           </button>
-          <div>
-            <h1 className="font-display text-3xl" style={{ color: 'var(--navy)' }}>Painel Administrativo</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl sm:text-3xl leading-tight break-words" style={{ color: 'var(--navy)' }}>Painel Administrativo</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--muted)' }}>
               Gerencie usuários, escolas e configurações do OPA
             </p>
           </div>
-          <button onClick={fetchAll} className="btn-ghost gap-2 ml-auto">
-            <RefreshCw size={15} /> Atualizar
+          <button onClick={fetchAll} className="btn-ghost gap-2 flex-shrink-0 p-2 sm:px-4" title="Atualizar">
+            <RefreshCw size={15} /> <span className="hidden sm:inline">Atualizar</span>
           </button>
         </div>
 
         {/* Stats */}
         {stats && (
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
             {[
               { label: 'Usuários', value: stats.total_users, color: 'var(--blue)' },
               { label: 'Ativos', value: stats.active_users, color: 'var(--teal)' },
@@ -429,7 +429,50 @@ export default function Admin() {
               <Loader2 size={28} className="animate-spin" style={{ color: 'var(--blue)' }} />
             </div>
           ) : tab === 'usuarios' ? (
-            <div className="overflow-x-auto">
+            <>
+            {/* Celular: um cartão por usuário */}
+            <ul className="md:hidden divide-y" style={{ borderColor: 'var(--border)' }}>
+              {users.map(u => (
+                <li key={u.id} className="px-4 py-3 flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
+                    style={{ background: u.role === 'admin' ? 'var(--navy)' : 'var(--blue)' }}>
+                    {(u.nome_completo || u.username)[0].toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm break-words" style={{ color: 'var(--navy)' }}>
+                      {u.nome_completo || u.username}
+                    </p>
+                    {u.nome_completo && <p className="font-mono text-xs break-all" style={{ color: 'var(--muted)' }}>{u.username}</p>}
+                    {u.masp && <p className="text-xs" style={{ color: 'var(--muted)' }}>MASP {u.masp}</p>}
+                    {(u.disciplina || u.escola) && (
+                      <p className="text-xs mt-0.5 break-words" style={{ color: 'var(--muted)' }}>
+                        {[u.disciplina, u.escola].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span className={`badge ${u.role === 'admin' ? 'badge-blue' : 'bg-gray-100 text-gray-600'}`}>
+                        {u.role === 'admin' ? '🔐 Admin' : 'Professor'}
+                      </span>
+                      <span className={`badge ${u.is_active ? 'badge-teal' : 'badge-red'}`}>
+                        {u.is_active ? 'Ativo' : 'Inativo'}
+                      </span>
+                      <span className="badge badge-teal">{u.planos_count} plano{u.planos_count !== 1 ? 's' : ''}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1 flex-shrink-0">
+                    <button onClick={() => setEditUser(u)}
+                      className="p-2 rounded hover:bg-blue-50" style={{ color: 'var(--blue)' }} title="Editar">
+                      <Edit3 size={16} />
+                    </button>
+                    <button onClick={() => handleDeleteUser(u.id)}
+                      className="p-2 rounded hover:bg-red-50 text-red-400" title="Excluir">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ background: 'var(--slate)' }}>
@@ -450,7 +493,7 @@ export default function Admin() {
                           </div>
                           <div>
                             <p className="font-mono text-xs" style={{ color: 'var(--muted)' }}>{u.username}</p>
-                            {u.masp && <p className="text-xs" style={{ color: 'var(--muted)' }}>{u.masp}</p>}
+                            {u.masp && <p className="text-xs" style={{ color: 'var(--muted)' }}>MASP {u.masp}</p>}
                           </div>
                         </div>
                       </td>
@@ -490,6 +533,7 @@ export default function Admin() {
                 </tbody>
               </table>
             </div>
+            </>
           ) : (
             <div>
               <div className="flex justify-end px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -507,7 +551,8 @@ export default function Admin() {
                     </button>
                   </div>
                 ) : schools.map(s => (
-                  <div key={s.id} className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50">
+                  <div key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 hover:bg-gray-50">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                     {/* Logo */}
                     <div className="w-14 h-14 rounded-xl border flex items-center justify-center flex-shrink-0 overflow-hidden bg-gray-50"
                       style={{ borderColor: 'var(--border)' }}>
@@ -522,8 +567,8 @@ export default function Admin() {
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm" style={{ color: 'var(--navy)' }}>{s.nome}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <p className="font-semibold text-sm break-words" style={{ color: 'var(--navy)' }}>{s.nome}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                         <span className="badge badge-blue text-xs">{s.plan_type}</span>
                         <span className="text-xs" style={{ color: 'var(--muted)' }}>
                           {s.users_count} professor{s.users_count !== 1 ? 'es' : ''}
@@ -534,9 +579,10 @@ export default function Admin() {
                         }
                       </div>
                     </div>
+                    </div>
 
-                    {/* Ações */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    {/* Ações: embaixo do nome no celular, à direita no computador */}
+                    <div className="flex items-center gap-2 flex-shrink-0 pl-[68px] sm:pl-0">
                       {/* Upload logo */}
                       <label className="btn-outline gap-2 text-xs cursor-pointer">
                         {uploadingLogo === s.id

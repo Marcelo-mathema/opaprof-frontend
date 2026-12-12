@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, LayoutDashboard, Plus, Settings,
+  LayoutDashboard, Plus, Settings,
   LogOut, Menu, X, Shield
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
@@ -24,19 +24,14 @@ export default function Layout({ children }) {
           </div>
         </div>
       )}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b" style={{ borderColor: 'var(--border)' }}>
           <button onClick={() => setSidebarOpen(true)} style={{ color: 'var(--navy)' }}>
             <Menu size={22} />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded flex items-center justify-center" style={{ background: 'var(--navy)' }}>
-              <BookOpen size={12} className="text-white" />
-            </div>
-            <span className="font-display text-base" style={{ color: 'var(--navy)' }}>OPA</span>
-          </div>
+          <img src="/logo_opa.png" alt="OPA — Otimização do Plano de Aula" className="h-9 w-auto" />
         </header>
-        <main className="flex-1 overflow-y-auto scrollbar-thin bg-slate-opa">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin bg-slate-opa">
           {children}
         </main>
       </div>
@@ -71,11 +66,8 @@ function Sidebar({ mobile, onClose }) {
     <aside className="flex flex-col h-full w-64" style={{ background: 'var(--navy)' }}>
       {/* Logo */}
       <div className="flex items-center justify-between px-5 py-5 border-b" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--teal)' }}>
-            <BookOpen size={16} className="text-white" />
-          </div>
-          <span className="font-display text-lg text-white tracking-wide">OPA</span>
+        <div className="bg-white rounded-xl px-3 py-1.5">
+          <img src="/logo_opa.png" alt="OPA — Otimização do Plano de Aula" className="h-10 w-auto" />
         </div>
         {mobile && (
           <button onClick={onClose} className="text-blue-300 hover:text-white">

@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/authStore'
 import { api } from '../services/api'
 import toast from 'react-hot-toast'
 import {
-  Check, X, Sparkles, BookOpen, Users, Building2,
+  Check, X, Sparkles, Users, Building2,
   ArrowRight, Star, Shield, Zap, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react'
 
@@ -254,11 +254,7 @@ export default function Precos() {
         style={{ borderColor: 'var(--border)' }}>
         <button onClick={() => navigate(user ? '/dashboard' : '/')}
           className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ background: 'var(--navy)' }}>
-            <BookOpen size={16} className="text-white" />
-          </div>
-          <span className="font-display text-lg" style={{ color: 'var(--navy)' }}>OPA</span>
+          <img src="/logo_opa.png" alt="OPA — Otimização do Plano de Aula" className="h-10 w-auto" />
         </button>
         <div className="flex items-center gap-3">
           {user ? (

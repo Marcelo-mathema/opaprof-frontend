@@ -14,14 +14,14 @@ import { COBRANCA_ATIVA } from '../lib/cobranca'
 
 function StatCard({ icon: Icon, label, value, color }) {
   return (
-    <div className="card p-5 flex items-center gap-4 fade-in">
-      <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+    <div className="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 fade-in min-w-0">
+      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0"
         style={{ background: color + '18' }}>
-        <Icon size={22} style={{ color }} />
+        <Icon size={20} style={{ color }} />
       </div>
-      <div>
-        <p className="text-2xl font-display" style={{ color: 'var(--navy)' }}>{value}</p>
-        <p className="text-xs" style={{ color: 'var(--muted)' }}>{label}</p>
+      <div className="min-w-0">
+        <p className="text-2xl font-display leading-tight" style={{ color: 'var(--navy)' }}>{value}</p>
+        <p className="text-xs leading-snug" style={{ color: 'var(--muted)' }}>{label}</p>
       </div>
     </div>
   )
@@ -173,7 +173,7 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="font-display text-3xl" style={{ color: 'var(--navy)' }}>
+            <h1 className="font-display text-2xl sm:text-3xl break-words" style={{ color: 'var(--navy)' }}>
               Olá, {nomeExibicao} 👋
             </h1>
             <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
@@ -190,7 +190,7 @@ export default function Dashboard() {
         <PlanUsageBar usage={usage} onUpgradeClick={() => navigate('/precos')} />
 
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
           <StatCard icon={FileText} label="Total de planos"  value={planos.length} color="var(--blue)"  />
           <StatCard icon={Clock}    label="Este mês"         value={thisMonth}     color="var(--teal)"  />
           <StatCard icon={Sparkles} label="Com IA"           value={withInclusion} color="#7c3aed"      />

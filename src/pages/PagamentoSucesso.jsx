@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, BookOpen, ArrowRight, Sparkles } from 'lucide-react'
+import { CheckCircle2, ArrowRight, Sparkles } from 'lucide-react'
 import { api } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 
@@ -35,12 +35,8 @@ export default function PagamentoSucesso() {
       <div className="max-w-md w-full text-center fade-in">
 
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ background: 'var(--navy)' }}>
-            <BookOpen size={20} className="text-white" />
-          </div>
-          <span className="font-display text-xl" style={{ color: 'var(--navy)' }}>OPA</span>
+        <div className="flex items-center justify-center mb-8">
+          <img src="/logo_opa.png" alt="OPA — Otimização do Plano de Aula" className="h-14 w-auto" />
         </div>
 
         {/* Ícone de sucesso */}
