@@ -8,7 +8,7 @@ import react from "@vitejs/plugin-react";
 // do painel do Vercel (que podem estar desatualizadas ou travadas).
 // Para trocar de backend no futuro, basta editar esta linha.
 // ─────────────────────────────────────────────────────────────────────────────
-const BACKEND_PRODUCAO = "https://opa5-backend.onrender.com";
+const BACKEND_PRODUCAO = "https://api.opaprof.com.br";   // antes: https://opa5-backend.onrender.com (continua funcionando)
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
