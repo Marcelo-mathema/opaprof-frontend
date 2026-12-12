@@ -40,7 +40,7 @@ export default function PagamentoSucesso() {
             style={{ background: 'var(--navy)' }}>
             <BookOpen size={20} className="text-white" />
           </div>
-          <span className="font-display text-xl" style={{ color: 'var(--navy)' }}>OPA5</span>
+          <span className="font-display text-xl" style={{ color: 'var(--navy)' }}>OPA</span>
         </div>
 
         {/* Ícone de sucesso */}

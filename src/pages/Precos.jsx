@@ -222,7 +222,7 @@ export default function Precos() {
       return
     }
     if (plano.id === 'escola') {
-      window.open('mailto:contato@opa5.com.br?subject=Plano Escola OPA5', '_blank')
+      window.open('mailto:contato@opa5.com.br?subject=Plano Escola OPA', '_blank')
       return
     }
 
@@ -258,7 +258,7 @@ export default function Precos() {
             style={{ background: 'var(--navy)' }}>
             <BookOpen size={16} className="text-white" />
           </div>
-          <span className="font-display text-lg" style={{ color: 'var(--navy)' }}>OPA5</span>
+          <span className="font-display text-lg" style={{ color: 'var(--navy)' }}>OPA</span>
         </button>
         <div className="flex items-center gap-3">
           {user ? (
@@ -355,7 +355,7 @@ export default function Precos() {
               </p>
             </div>
             <button
-              onClick={() => window.open('mailto:contato@opa5.com.br?subject=Plano Escola OPA5', '_blank')}
+              onClick={() => window.open('mailto:contato@opa5.com.br?subject=Plano Escola OPA', '_blank')}
               className="flex-shrink-0 flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm"
               style={{ background: 'var(--teal)', color: 'white' }}>
               Falar com a equipe <ArrowRight size={16} />
@@ -388,7 +388,7 @@ export default function Precos() {
 
       <footer className="border-t mt-8 py-8 text-center text-xs"
         style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
-        © {new Date().getFullYear()} OPA5 SaaS · Plataforma de Planejamento Educacional
+        © {new Date().getFullYear()} OPA · Plataforma de Planejamento Educacional
         <span className="mx-2">·</span>
         <a href="mailto:contato@opa5.com.br" style={{ color: 'var(--blue)' }}>contato@opa5.com.br</a>
       </footer>

@@ -390,7 +390,7 @@ export default function Admin() {
           <div>
             <h1 className="font-display text-3xl" style={{ color: 'var(--navy)' }}>Painel Administrativo</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--muted)' }}>
-              Gerencie usuários, escolas e configurações do OPA5
+              Gerencie usuários, escolas e configurações do OPA
             </p>
           </div>
           <button onClick={fetchAll} className="btn-ghost gap-2 ml-auto">
