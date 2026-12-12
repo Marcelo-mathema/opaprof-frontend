@@ -8,7 +8,7 @@ import {
   Pencil
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { api } from '../services/api'
+import { api, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import Layout from '../components/layout/Layout'
 
@@ -56,7 +56,7 @@ function EditUserModal({ user, schools, onClose, onSave }) {
       toast.success('Usuário atualizado!')
       onSave(); onClose()
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao atualizar.')
+      toast.error(mensagemErro(e, 'Erro ao atualizar.'))
     } finally { setLoading(false) }
   }
 
@@ -184,7 +184,7 @@ function NewSchoolModal({ onClose, onSave }) {
       toast.success('Escola cadastrada!')
       onSave(); onClose()
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao cadastrar.')
+      toast.error(mensagemErro(e, 'Erro ao cadastrar.'))
     } finally { setLoading(false) }
   }
 
@@ -238,7 +238,7 @@ function EditSchoolModal({ school, onClose, onSave }) {
       toast.success('Escola atualizada!')
       onSave(); onClose()
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao atualizar escola.')
+      toast.error(mensagemErro(e, 'Erro ao atualizar escola.'))
     } finally { setLoading(false) }
   }
 
@@ -350,7 +350,7 @@ export default function Admin() {
       await api.delete(`/api/admin/users/${uid}`)
       toast.success('Usuário removido.')
       fetchAll()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Erro.') }
+    } catch (e) { toast.error(mensagemErro(e, 'Erro.')) }
   }
 
   const handleUploadLogo = async (schoolId, file) => {
@@ -375,7 +375,7 @@ export default function Admin() {
       setDeleteSchool(null)
       fetchAll()
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao remover escola.')
+      toast.error(mensagemErro(e, 'Erro ao remover escola.'))
     }
   }
 

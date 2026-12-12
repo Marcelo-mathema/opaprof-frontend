@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { api } from '../services/api'
+import { api, mensagemErro } from '../services/api'
 import SchoolCombobox from '../components/forms/SchoolCombobox'
 import GoogleSignIn from '../components/GoogleSignIn'
 
@@ -60,7 +60,7 @@ export default function Register() {
       toast.success(`Conta criada! Usuário: ${username}`)
       setTimeout(() => navigate('/login'), 3500)
     } catch (e) {
-      const msg = e.response?.data?.detail
+      const msg = mensagemErro(e, '')
       toast.error(msg === 'Usuário já existe.'
         ? 'Nome já em uso. Tente adicionar uma inicial ou número.'
         : msg === 'E-mail já cadastrado.'

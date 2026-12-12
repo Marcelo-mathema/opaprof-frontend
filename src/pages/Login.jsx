@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { authAPI } from '../services/api'
+import { authAPI, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import GoogleSignIn from '../components/GoogleSignIn'
 
@@ -32,7 +32,7 @@ export default function Login() {
       toast.success(`Bem-vindo, ${data.nome_completo || data.username}!`)
       navigate('/dashboard')
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Usuário ou senha inválidos.')
+      toast.error(mensagemErro(e, 'Usuário ou senha inválidos.'))
     } finally {
       setLoading(false)
     }

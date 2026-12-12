@@ -7,7 +7,7 @@ import {
   UserCheck, AlertCircle, Loader2, ArrowLeft, Lock, Unlock, Info
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { planosAPI } from '../services/api'
+import { planosAPI, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import { useBNCC } from '../hooks/useBNCC'
 import PDFPreviewModal from '../components/PDFPreviewModal'
@@ -107,6 +107,11 @@ function LockableTextarea({ label, fieldName, register, locked, onToggleLock }) 
 }
 
 // Campo somente leitura para dados do usuário
+// Nome que aparece no plano e no PDF: o nome de exibição; o nome de usuário só se não houver outro.
+function nomeProfessor(user) {
+  return (user?.nome_completo || user?.username || '').trim()
+}
+
 function ReadonlyField({ label, value, adminOnly }) {
   return (
     <div>
@@ -121,10 +126,11 @@ function ReadonlyField({ label, value, adminOnly }) {
         )}
       </div>
       <div
-        className="input flex items-center"
+        className="input flex items-center min-w-0"
         style={{ background: 'var(--slate)', color: value ? 'var(--ink)' : 'var(--muted)', cursor: 'default' }}
+        title={value || ''}
       >
-        {value || '—'}
+        <span className="truncate">{value || '—'}</span>
       </div>
     </div>
   )
@@ -162,7 +168,7 @@ export default function PlanoForm() {
   const { register, handleSubmit, setValue, getValues, reset, watch } = useForm({
     defaultValues: {
       // Dados do professor pré-preenchidos e só-leitura
-      professor: user?.username || '',
+      professor: nomeProfessor(user),
       disciplina: user?.disciplina || '',
       escola: user?.escola || '',
       masp: user?.masp || '',
@@ -189,7 +195,7 @@ export default function PlanoForm() {
           conclusao: p.conclusao, observacao: p.observacao,
           bibliografia: p.bibliografia, saa_text: p.saa_text || '',
           escola: user?.escola || '',
-          professor: user?.username || '',
+          professor: nomeProfessor(user),
           masp: user?.masp || '',
         })
         setUsouIA(!!p.usou_ia)
@@ -222,7 +228,7 @@ export default function PlanoForm() {
       setUsouIA(true)
       toast.success('Planejamento gerado com IA!')
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao usar IA.')
+      toast.error(mensagemErro(e, 'Erro ao usar IA.'))
     } finally {
       setLoadingIA(false)
     }
@@ -243,8 +249,8 @@ export default function PlanoForm() {
       setValue('saa_text', result.saa_text)
       setUsouIA(true)
       toast.success('Relatório de inclusão gerado!')
-    } catch {
-      toast.error('Erro ao gerar relatório de inclusão.')
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Erro ao gerar relatório de inclusão.'))
     } finally {
       setLoadingSAA(false)
     }
@@ -293,7 +299,7 @@ export default function PlanoForm() {
       const { url, filename } = await planosAPI.gerarPDFBlob({
         plano_id: parseInt(id),
         escola: getValues('escola') || user?.escola || '',
-        professor_nome: user?.username || '',
+        professor_nome: nomeProfessor(user),
       })
       setPreview({ open: true, url, filename })
     } catch {
@@ -368,6 +374,10 @@ export default function PlanoForm() {
                   com os dados do seu cadastro. {isAdmin
                     ? 'Como administrador, você pode editar esses campos.'
                     : 'Para alterá-los, entre em contato com o administrador.'}
+                  {!isAdmin && (!user?.escola || !user?.masp) && (
+                    <> <strong>Seu cadastro ainda está sem {!user?.escola && !user?.masp ? 'escola e MASP' : !user?.escola ? 'escola' : 'MASP'}.</strong> Você pode
+                    criar e salvar planos normalmente, mas esses campos vão sair em branco no PDF até o administrador completar seu cadastro.</>
+                  )}
                 </span>
               </div>
 
@@ -391,7 +401,7 @@ export default function PlanoForm() {
                 ) : (
                   <>
                     <ReadonlyField label="Escola"          value={user?.escola}      adminOnly />
-                    <ReadonlyField label="Professor(a)"    value={user?.username}    adminOnly />
+                    <ReadonlyField label="Professor(a)"    value={nomeProfessor(user)} adminOnly />
                     <ReadonlyField label="MASP / Matrícula" value={user?.masp}       adminOnly />
                   </>
                 )}

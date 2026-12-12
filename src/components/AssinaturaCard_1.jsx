@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Zap, CreditCard, ExternalLink, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
-import { api } from '../services/api'
+import { api, mensagemErro } from '../services/api'
 import toast from 'react-hot-toast'
 
 export default function AssinaturaCard() {
@@ -28,7 +28,7 @@ export default function AssinaturaCard() {
       }).then(r => r.data)
       window.location.href = portal_url
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao abrir portal.')
+      toast.error(mensagemErro(e, 'Erro ao abrir portal.'))
       setPortalLoading(false)
     }
   }

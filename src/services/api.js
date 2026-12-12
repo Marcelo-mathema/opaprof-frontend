@@ -3,6 +3,18 @@ import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+// Mensagem legível de um erro da API. O backend às vezes manda detail como texto e às vezes como
+// objeto {code, message}; renderizar o objeto direto no React derruba a página (erro #31).
+export function mensagemErro(e, padrao = 'Algo deu errado. Tente novamente.') {
+  const d = e?.response?.data?.detail
+  if (typeof d === 'string' && d) return d
+  if (d && typeof d === 'object') {
+    if (typeof d.message === 'string' && d.message) return d.message
+    if (Array.isArray(d) && d[0]?.msg) return String(d[0].msg)
+  }
+  return padrao
+}
+
 export const api = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },

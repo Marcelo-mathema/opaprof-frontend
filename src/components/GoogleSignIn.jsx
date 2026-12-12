@@ -16,6 +16,12 @@ import SchoolCombobox from './forms/SchoolCombobox'
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client'
 
+// O Google só aceita UM initialize() por página: chamá-lo de novo a cada montagem gera o aviso
+// "initialize() is called multiple times". Inicializamos uma vez por client_id e repassamos a
+// credencial para o componente que estiver na tela.
+let gsiIniciadoCom = null
+let receberCredencialAtual = null
+
 const DISCIPLINAS = [
   'Matemática', 'Português', 'História', 'Geografia', 'Ciências',
   'Biologia', 'Física', 'Química', 'Arte', 'Educação Física',
@@ -158,12 +164,16 @@ export default function GoogleSignIn({ modo = 'login' }) {
     let cancelado = false
     carregarGSI().then((google) => {
       if (cancelado || !btnRef.current) return
-      google.accounts.id.initialize({
-        client_id: cfg.client_id,
-        callback: aoReceberCredencial,
-        auto_select: false,
-        cancel_on_tap_outside: true,
-      })
+      receberCredencialAtual = aoReceberCredencial
+      if (gsiIniciadoCom !== cfg.client_id) {
+        google.accounts.id.initialize({
+          client_id: cfg.client_id,
+          callback: (resp) => receberCredencialAtual && receberCredencialAtual(resp),
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        })
+        gsiIniciadoCom = cfg.client_id
+      }
       google.accounts.id.renderButton(btnRef.current, {
         theme: 'outline',
         size: 'large',
