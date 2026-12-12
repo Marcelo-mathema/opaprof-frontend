@@ -17,12 +17,15 @@ function HabilidadeBadge({ codigo, descricao, onRemove }) {
       className="flex items-start gap-2 p-3 rounded-lg border text-sm"
       style={{ background: 'var(--sage)', borderColor: '#a7f3d0' }}
     >
-      <div className="flex-shrink-0">
-        <span className="badge badge-teal font-mono text-xs">{codigo}</span>
+      {/* No celular o código fica em cima do texto; o texto quebra palavras longas em vez de sair do card */}
+      <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2">
+        <div className="flex-shrink-0">
+          <span className="badge badge-teal font-mono text-xs">{codigo}</span>
+        </div>
+        <p className="flex-1 min-w-0 text-xs leading-relaxed" style={{ color: 'var(--ink)', overflowWrap: 'anywhere' }}>
+          {descricao}
+        </p>
       </div>
-      <p className="flex-1 text-xs leading-relaxed" style={{ color: 'var(--ink)' }}>
-        {descricao}
-      </p>
       <button
         type="button"
         onClick={onRemove}
@@ -46,7 +49,7 @@ function SugestaoItem({ habilidade, onSelect, selecionada }) {
       <div className="flex-shrink-0 mt-0.5">
         <span className="badge badge-blue font-mono text-xs">{habilidade.codigo}</span>
       </div>
-      <p className="flex-1 text-xs leading-relaxed" style={{ color: 'var(--ink)' }}>
+      <p className="flex-1 min-w-0 text-xs leading-relaxed" style={{ color: 'var(--ink)', overflowWrap: 'anywhere' }}>
         {habilidade.descricao.length > 120
           ? habilidade.descricao.slice(0, 120) + '…'
           : habilidade.descricao}

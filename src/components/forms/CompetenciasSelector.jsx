@@ -172,7 +172,7 @@ export default function CompetenciasSelector({
                 >
                   {marcada && <Check size={11} className="text-white" />}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0" style={{ overflowWrap: 'anywhere' }}>
                   <span className="badge badge-blue text-xs mr-2">CE {c.n}</span>
                   <span className="text-xs leading-relaxed" style={{ color: 'var(--ink)' }}>
                     {c.t}
