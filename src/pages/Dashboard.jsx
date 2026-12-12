@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Plus, FileText, Trash2, Edit3,
+  Plus, FileText, Sparkles, Trash2, Edit3,
   Download, BookOpen, Users, Clock, AlertCircle, Zap, Gift
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -12,9 +12,9 @@ import Layout from '../components/layout/Layout'
 import { rotuloPlanos } from '../lib/bnccEtapa'
 import { COBRANCA_ATIVA } from '../lib/cobranca'
 
-function StatCard({ icon: Icon, label, value, color }) {
+function StatCard({ icon: Icon, label, value, color, title }) {
   return (
-    <div className="card p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 fade-in min-w-0">
+    <div title={title} className="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 fade-in min-w-0">
       <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0"
         style={{ background: color + '18' }}>
         <Icon size={20} style={{ color }} />
@@ -165,6 +165,7 @@ export default function Dashboard() {
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
   }).length
   const withInclusion = planos.filter(p => p.inclusion_data?.paee).length
+  const withIA        = planos.filter(p => p.usou_ia).length
 
   return (
     <Layout>
@@ -190,9 +191,11 @@ export default function Dashboard() {
         <PlanUsageBar usage={usage} onUpgradeClick={() => navigate('/precos')} />
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
           <StatCard icon={FileText} label="Total de planos"  value={planos.length} color="var(--blue)"  />
           <StatCard icon={Clock}    label="Este mês"         value={thisMonth}     color="var(--teal)"  />
+          <StatCard icon={Sparkles} label="Com IA"           value={withIA}        color="#7c3aed"
+            title="Conta os planos salvos a partir de 12/12/2026 em que a IA foi usada" />
           <StatCard icon={Users}    label="Com inclusão/AEE" value={withInclusion} color="var(--navy)"  />
         </div>
 

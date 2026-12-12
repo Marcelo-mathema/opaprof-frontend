@@ -152,6 +152,9 @@ export default function PlanoForm() {
   const necessidadesFinais = () =>
     necessidades.map(n => (n === 'Outra' ? `Outra: ${outraDesc.trim()}` : n))
 
+  // Vira true quando a IA é usada neste plano (planejamento ou SAA); conta no cartão "Com IA"
+  const [usouIA, setUsouIA] = useState(false)
+
   const [locked, setLocked] = useState({
     objetivos: false, desenvolvimento: false, conclusao: false
   })
@@ -189,6 +192,7 @@ export default function PlanoForm() {
           professor: user?.username || '',
           masp: user?.masp || '',
         })
+        setUsouIA(!!p.usou_ia)
         if (p.inclusion_data?.paee) {
           setTemPAEE(true)
           const nec = p.inclusion_data.necessidades || []
@@ -215,6 +219,7 @@ export default function PlanoForm() {
       setValue('desenvolvimento', result.desenvolvimento)
       setValue('conclusao', result.conclusao)
       setValue('bibliografia', result.bibliografia)
+      setUsouIA(true)
       toast.success('Planejamento gerado com IA!')
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Erro ao usar IA.')
@@ -236,6 +241,7 @@ export default function PlanoForm() {
         observacao: v.observacao || '',
       })
       setValue('saa_text', result.saa_text)
+      setUsouIA(true)
       toast.success('Relatório de inclusão gerado!')
     } catch {
       toast.error('Erro ao gerar relatório de inclusão.')
@@ -259,6 +265,7 @@ export default function PlanoForm() {
           observacao: data.observacao || '',
         } : null,
         saa_text: data.saa_text || '',
+        usou_ia: usouIA,
       }
       if (isEditing) {
         await planosAPI.update(id, payload)
