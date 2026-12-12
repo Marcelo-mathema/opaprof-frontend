@@ -8,6 +8,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Search, ChevronDown, X, Check, BookOpen, Loader2 } from 'lucide-react'
 import { useBNCC } from '../../hooks/useBNCC'
+import { codigoCompleto, situacaoDoCodigo } from '../../lib/bnccBusca'
 
 // ── Badge de habilidade selecionada ───────────────────────────────────────────
 function HabilidadeBadge({ codigo, descricao, onRemove }) {
@@ -64,13 +65,19 @@ export default function BNCCSelector({
   onChange,          // callback: ({ codigos, habilidades, competencias }) => void
   initialCodigos,    // códigos já salvos (edição)
 }) {
-  const { getHabilidades, getDescricaoPorCodigo, buscar } = useBNCC()
+  const { getHabilidades, getDescricaoPorCodigo, buscar, todasHabilidades } = useBNCC()
 
   const [selecionadas, setSelecionadas] = useState([])   // habilidades escolhidas
   const [query, setQuery] = useState('')                 // campo de busca
   const [sugestoes, setSugestoes] = useState([])         // dropdown
   const [showLista, setShowLista] = useState(false)      // lista completa
   const [searching, setSearching] = useState(false)
+  const [buscou, setBuscou] = useState(false)            // terminou uma busca (para mostrar "nenhum resultado")
+  const [avisoCodigo, setAvisoCodigo] = useState('')
+
+  // Lista completa de habilidades para disciplina+série
+  const listaCompleta = getHabilidades(disciplina, serie)
+  const temBNCC = listaCompleta.length > 0
   const inputRef = useRef(null)
   const dropRef = useRef(null)
 
@@ -105,27 +112,43 @@ export default function BNCCSelector({
 
   // Busca com debounce
   useEffect(() => {
+    setBuscou(false)
     if (!query || query.length < 2) { setSugestoes([]); return }
     setSearching(true)
     const t = setTimeout(() => {
       const results = buscar(query, disciplina, serie)
       setSugestoes(results)
       setSearching(false)
+      setBuscou(true)
     }, 250)
     return () => clearTimeout(t)
   }, [query, disciplina, serie])
 
-  // Auto-completar quando digita código exato
+  // Auto-completar quando digita código exato — só se a habilidade for da série escolhida
   useEffect(() => {
     const cod = query.trim().toUpperCase()
-    if (cod.length >= 8) {
-      const desc = getDescricaoPorCodigo(cod)
-      if (desc && !selecionadas.find(h => h.codigo === cod)) {
-        adicionarHabilidade({ codigo: cod, descricao: desc })
-        setQuery('')
-      }
+    if (!codigoCompleto(cod)) { setAvisoCodigo(''); return }
+    const situacao = situacaoDoCodigo(cod, listaCompleta, todasHabilidades)
+    if (situacao === 'nesta-serie') {
+      const h = listaCompleta.find(x => x.codigo === cod)
+      if (!selecionadas.find(x => x.codigo === cod)) adicionarHabilidade(h)
+      setQuery('')
+      setAvisoCodigo('')
+    } else if (situacao === 'outra-serie') {
+      const outra = todasHabilidades.find(x => x.codigo === cod)
+      setAvisoCodigo(`${cod} é do ${outra?.serie || 'outro ano'}. Mude a série do plano para usar essa habilidade.`)
+    } else {
+      setAvisoCodigo(`Código ${cod} não encontrado na BNCC.`)
     }
-  }, [query])
+  }, [query, serie, disciplina, listaCompleta.length])
+
+  // Enter nunca envia o formulário nem escolhe algo invisível:
+  // só adiciona quando há exatamente um resultado na lista.
+  const onKeyDown = (e) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    if (sugestoes.length === 1) adicionarHabilidade(sugestoes[0])
+  }
 
   const adicionarHabilidade = useCallback((h) => {
     setSelecionadas(prev => {
@@ -139,10 +162,6 @@ export default function BNCCSelector({
   const removerHabilidade = useCallback((codigo) => {
     setSelecionadas(prev => prev.filter(h => h.codigo !== codigo))
   }, [])
-
-  // Lista completa de habilidades para disciplina+série
-  const listaCompleta = getHabilidades(disciplina, serie)
-  const temBNCC = listaCompleta.length > 0
 
   return (
     <div className="flex flex-col gap-4">
@@ -174,9 +193,19 @@ export default function BNCCSelector({
               : `Digite o código BNCC (ex: EF06MA01)…`}
             value={query}
             onChange={e => setQuery(e.target.value)}
+            onKeyDown={onKeyDown}
             onFocus={() => query.length >= 2 && setSugestoes(buscar(query, disciplina, serie))}
           />
         </div>
+
+        {avisoCodigo && (
+          <p className="mt-2 text-xs" style={{ color: '#92400e' }}>{avisoCodigo}</p>
+        )}
+        {!avisoCodigo && buscou && !searching && query.trim().length >= 2 && sugestoes.length === 0 && (
+          <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>
+            Nenhuma habilidade de {disciplina}{serie ? ` — ${serie}` : ''} encontrada para “{query.trim()}”.
+          </p>
+        )}
 
         {/* Dropdown de sugestões */}
         {sugestoes.length > 0 && (

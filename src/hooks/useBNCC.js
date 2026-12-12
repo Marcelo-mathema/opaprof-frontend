@@ -4,6 +4,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { api } from "../services/api";
 import { competenciasDaEtapa } from "../lib/bnccEtapa";
+import { buscarHabilidades } from "../lib/bnccBusca";
 
 // ── Cache em memória ──────────────────────────────────────────────────────────
 let _cacheHab = null;
@@ -176,17 +177,8 @@ export function useBNCC() {
 
   const buscar = useCallback(
     (query, disciplina, serie) => {
-      if (!query || query.length < 2) return [];
-      const q = query.toLowerCase();
-      const base = getHabilidades(disciplina, serie);
-      const pool = base.length > 0 ? base : todasHabilidades;
-      return pool
-        .filter(
-          (h) =>
-            h.codigo.toLowerCase().includes(q) ||
-            h.descricao.toLowerCase().includes(q),
-        )
-        .slice(0, 12);
+      // Só procura nas habilidades da disciplina e série escolhidas (sem cair na base inteira).
+      return buscarHabilidades(getHabilidades(disciplina, serie), query, 12);
     },
     [todasHabilidades, getHabilidades],
   );
