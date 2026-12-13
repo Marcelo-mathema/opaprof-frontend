@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Plus, Settings,
-  LogOut, Menu, X, Shield
+  LogOut, Menu, X, Shield, Star
 } from 'lucide-react'
+import { COBRANCA_ATIVA } from '../../lib/cobranca'
 import { useAuthStore } from '../../store/authStore'
 import toast from 'react-hot-toast'
 
@@ -53,6 +54,7 @@ function Sidebar({ mobile, onClose }) {
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/plano/novo', icon: Plus, label: 'Novo Plano' },
     { to: '/configuracoes', icon: Settings, label: 'Configurações' },
+    ...(COBRANCA_ATIVA ? [{ to: '/precos', icon: Star, label: 'Plano Professor' }] : []),
     ...(isAdmin ? [{ to: '/admin', icon: Shield, label: 'Admin' }] : []),
   ]
 
