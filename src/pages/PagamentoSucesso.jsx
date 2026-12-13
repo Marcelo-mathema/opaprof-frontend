@@ -114,6 +114,11 @@ export default function PagamentoSucesso() {
           className="btn-ghost w-full mt-3 text-sm">
           Ir para o dashboard
         </button>
+        <button
+          onClick={() => navigate('/configuracoes')}
+          className="btn-ghost w-full mt-1 text-sm">
+          Ver minha assinatura e recibo
+        </button>
       </div>
     </div>
   )
