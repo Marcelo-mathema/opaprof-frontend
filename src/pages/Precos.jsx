@@ -10,7 +10,10 @@ import {
 } from 'lucide-react'
 
 // Preços padrão (o servidor confirma os valores e a oferta de fundador em /api/asaas/precos)
-const PRECO_PADRAO = { mensal: 14.90, anual: 129.00, fundador: true, fundador_ate: '2027-03-31' }
+const PRECO_PADRAO = {
+  mensal: 14.90, anual: 129.00, fundador: true, fundador_ate: '2027-03-31',
+  regras: { gratuito_limitado_desde: '2027-03-01', novas_regras_ativas: false },
+}
 
 const PLANOS = [
   {
@@ -20,12 +23,12 @@ const PLANOS = [
     destaque: false,
     cta: 'Começar grátis',
     recursos: [
-      { texto: 'Planos de aula com IA (cota diária menor)', incluso: true },
+      { texto: '5 planos e 2 relatórios SAA com IA por semana', incluso: true },
+      { texto: 'Planos sem IA ilimitados', incluso: true },
       { texto: 'Integração BNCC completa', incluso: true },
-      { texto: 'PDF com logo da escola', incluso: true },
-      { texto: 'Relatório SAA (inclusão)', incluso: true },
-      { texto: 'Cota de IA 3 vezes maior', incluso: false },
-      { texto: 'Suporte prioritário', incluso: false },
+      { texto: 'PDF com rodapé do OPA', incluso: true },
+      { texto: 'Logo da escola no PDF', incluso: false },
+      { texto: 'Duplicar planos antigos', incluso: false },
     ],
   },
   {
@@ -36,11 +39,11 @@ const PLANOS = [
     badge: 'Mais popular',
     cta: 'Assinar agora',
     recursos: [
-      { texto: 'Cota de IA 3 vezes maior (uso justo)', incluso: true },
+      { texto: 'Até 15 planos e 10 relatórios SAA com IA por dia (uso justo)', incluso: true },
+      { texto: 'Planos sem IA ilimitados', incluso: true },
       { texto: 'Integração BNCC completa', incluso: true },
-      { texto: 'Geração de PDF profissional', incluso: true },
-      { texto: 'Logo da escola no PDF', incluso: true },
-      { texto: 'Relatório SAA (inclusão)', incluso: true },
+      { texto: 'PDF sem marca do OPA, com o logo da escola', incluso: true },
+      { texto: 'Duplicar planos antigos', incluso: true },
       { texto: 'Histórico completo de planos', incluso: true },
       { texto: 'Suporte por e-mail', incluso: true },
     ],
@@ -65,14 +68,14 @@ const FAQS = [
   { q: 'Posso cancelar a qualquer momento?', r: 'Sim. Sem fidelidade. No cartão, cancele nesta página com um clique: a renovação para e você mantém o acesso até o fim do período pago. No Pix não há renovação automática.' },
   { q: 'Qual a diferença entre cartão e Pix?', r: 'No cartão a assinatura renova sozinha a cada mês ou ano. No Pix você paga um período por vez (um mês ou um ano) e renova quando quiser; se pagar antes de vencer, o novo período é somado ao que falta.' },
   { q: 'O que é a oferta de fundador?', r: 'Quem assina durante a oferta de lançamento paga o preço de fundador, e esse preço fica garantido nas renovações.' },
-  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente e tem todos os recursos, com uma cota diária menor de uso da IA. Quando a cota acaba, ela volta no dia seguinte, ou você pode assinar o plano Professor para ter 3 vezes mais.' },
+  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente. A partir de 01/03/2027 ele tem 5 planos e 2 relatórios de inclusão com IA por semana, e planos sem IA continuam ilimitados. Até lá, o gratuito segue como hoje.' },
   { q: 'Quais formas de pagamento são aceitas?', r: 'Cartão de crédito e Pix. O pagamento é processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central. O OPA não vê nem guarda os dados do seu cartão.' },
   { q: 'A plataforma funciona para todas as disciplinas?', r: 'Sim. BNCC completa para todas as disciplinas da Educação Infantil, do Ensino Fundamental e do Ensino Médio.' },
 ]
 
 const brl = (v) => Number(v).toFixed(2).replace('.', ',')
 
-function RecursoItem({ texto, incluso }) {
+function RecursoItem({ texto, incluso, claro }) {
   return (
     <li className="flex items-start gap-2.5 text-sm">
       <span className="flex-shrink-0 mt-0.5">
@@ -80,7 +83,7 @@ function RecursoItem({ texto, incluso }) {
           ? <Check size={15} className="text-green-500" />
           : <X size={15} style={{ color: 'var(--border)' }} />}
       </span>
-      <span style={{ color: incluso ? 'inherit' : 'var(--muted)', opacity: incluso ? 1 : 0.5 }}>
+      <span style={{ color: incluso ? (claro ? 'rgba(255,255,255,0.9)' : 'var(--ink)') : 'var(--muted)', opacity: incluso ? 1 : 0.5 }}>
         {texto}
       </span>
     </li>
@@ -190,9 +193,15 @@ function CardPlano({ plano, anual, precos, metodo, setMetodo, onSelect, planAtua
           </div>
         )}
 
+        {plano.id === 'free' && precos.regras && !precos.regras.novas_regras_ativas && (
+          <p className="text-xs mb-4 -mt-2" style={{ color: 'var(--muted)' }}>
+            Vale a partir de {precos.regras.gratuito_limitado_desde.split('-').reverse().join('/')}. Até lá, o gratuito segue como hoje.
+          </p>
+        )}
+
         <ul className="flex flex-col gap-2.5 mb-8 flex-1">
           {plano.recursos.map((r, i) => (
-            <RecursoItem key={i} texto={r.texto} incluso={r.incluso} />
+            <RecursoItem key={i} texto={r.texto} incluso={r.incluso} claro={isDestaque} />
           ))}
         </ul>
 
@@ -230,7 +239,7 @@ export default function Precos() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const user = useAuthStore(s => s.user)
-  const planAtual = assinatura?.plan_type || user?.plan_type || 'free'
+  const planAtual = user ? (assinatura?.plan_type || user.plan_type || 'free') : null
 
   useEffect(() => {
     if (params.get('cancelado')) toast('Pagamento não concluído. Nada foi cobrado.')

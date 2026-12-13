@@ -58,6 +58,7 @@ export const planosAPI = {
   create: (data) => api.post("/api/planos/", data).then((r) => r.data),
   update: (id, data) => api.put(`/api/planos/${id}`, data).then((r) => r.data),
   delete: (id) => api.delete(`/api/planos/${id}`),
+  duplicar: (id) => api.post(`/api/planos/${id}/duplicar`).then((r) => r.data),
   gerarIA: (data) => api.post("/api/planos/ia/gerar", data).then((r) => r.data),
   gerarSAA: (data) => api.post("/api/planos/ia/saa", data).then((r) => r.data),
 

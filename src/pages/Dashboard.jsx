@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plus, FileText, Sparkles, Trash2, Edit3,
-  Download, BookOpen, Users, Clock, AlertCircle, Zap, Gift
+  Download, BookOpen, Users, Clock, AlertCircle, Zap, Gift, Copy, Megaphone, X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { planosAPI, api } from '../services/api'
+import { planosAPI, api, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import Layout from '../components/layout/Layout'
 import { rotuloPlanos } from '../lib/bnccEtapa'
@@ -106,10 +106,42 @@ function PlanUsageBar({ usage, onUpgradeClick }) {
   )
 }
 
+// Aviso de fevereiro: anuncia a mudança do gratuito e a oferta de fundador (o servidor diz quando mostrar)
+function AvisoMudanca({ regras, onPrecos }) {
+  const chave = 'opa_aviso_mudanca_' + (regras?.gratuito_limitado_desde || '')
+  const [fechado, setFechado] = useState(() => localStorage.getItem(chave) === '1')
+  if (!regras?.aviso_ativo || fechado) return null
+  const data = regras.gratuito_limitado_desde.split('-').reverse().join('/')
+  const sem = regras.gratuito_semanal || { plano: 5, saa: 2 }
+  return (
+    <div className="card p-4 mb-6 flex items-start gap-3 fade-in" style={{ borderColor: 'var(--teal)' }}>
+      <Megaphone size={18} style={{ color: 'var(--teal)', flexShrink: 0, marginTop: 2 }} />
+      <div className="flex-1 text-sm" style={{ color: 'var(--navy)' }}>
+        <p className="font-semibold mb-1">A partir de {data}, o plano gratuito muda</p>
+        <p style={{ color: 'var(--muted)' }}>
+          O gratuito passa a ter {sem.plano} planos e {sem.saa} relatórios de inclusão com IA por semana.
+          Planos sem IA continuam ilimitados. Quem assinar o plano Professor até 31/03 garante
+          o preço de fundador de R$ 14,90 por mês.
+        </p>
+        {COBRANCA_ATIVA && (
+          <button onClick={onPrecos} className="text-sm font-semibold mt-2" style={{ color: 'var(--teal)' }}>
+            Ver o plano Professor
+          </button>
+        )}
+      </div>
+      <button aria-label="Fechar aviso" className="btn-ghost p-1"
+        onClick={() => { localStorage.setItem(chave, '1'); setFechado(true) }}>
+        <X size={14} />
+      </button>
+    </div>
+  )
+}
+
 export default function Dashboard() {
   const [planos, setPlanos]   = useState([])
   const [loading, setLoading] = useState(true)
   const [usage, setUsage]     = useState(null)
+  const [regras, setRegras]   = useState(null)
   const navigate  = useNavigate()
   const user      = useAuthStore((s) => s.user)
   const nomeExibicao = user?.nome_completo || user?.username || ''
@@ -130,6 +162,22 @@ export default function Dashboard() {
   }
 
   useEffect(() => { fetchData() }, [])
+  useEffect(() => {
+    if ((user?.plan_type || 'free') !== 'free') return
+    api.get('/api/asaas/precos').then(r => setRegras(r.data?.regras || null)).catch(() => {})
+  }, [user])
+
+  const handleDuplicar = async (plano, e) => {
+    e.stopPropagation()
+    try {
+      const novo = await planosAPI.duplicar(plano.id)
+      toast.success('Cópia criada. Ajuste o que precisar.')
+      navigate(`/plano/${novo.id}`)
+    } catch (err) {
+      toast.error(mensagemErro(err, 'Não foi possível duplicar o plano.'), { duration: 6000 })
+      if (COBRANCA_ATIVA && err?.response?.data?.detail?.upgrade_url) navigate('/precos')
+    }
+  }
 
   const handleDelete = async (id, e) => {
     e.stopPropagation()
@@ -189,6 +237,7 @@ export default function Dashboard() {
 
         {/* Barra de uso / trial */}
         <PlanUsageBar usage={usage} onUpgradeClick={() => navigate('/precos')} />
+        <AvisoMudanca regras={regras} onPrecos={() => navigate('/precos')} />
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
@@ -268,6 +317,10 @@ export default function Dashboard() {
                       <button onClick={e => handleDownloadPDF(plano, e)}
                         className="btn-ghost p-2 rounded-lg" title="Baixar PDF">
                         <Download size={15} />
+                      </button>
+                      <button onClick={e => handleDuplicar(plano, e)}
+                        className="btn-ghost p-2 rounded-lg" title="Duplicar">
+                        <Copy size={15} />
                       </button>
                       <button onClick={e => { e.stopPropagation(); navigate(`/plano/${plano.id}`) }}
                         className="btn-ghost p-2 rounded-lg" title="Editar">
