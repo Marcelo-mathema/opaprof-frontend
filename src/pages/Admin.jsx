@@ -5,12 +5,13 @@ import {
   Users, Building2, Edit3, Trash2, Upload,
   Plus, X, Check, Loader2, ArrowLeft,
   Eye, EyeOff, RefreshCw, Link as LinkIcon,
-  Pencil
+  Pencil, LayoutDashboard, CreditCard
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import Layout from '../components/layout/Layout'
+import { VisaoGeral, UsuariosBusca, Assinaturas, FichaUsuario } from './admin/Painel'
 
 const DISCIPLINAS = [
   'Matemática','Português','História','Geografia','Ciências',
@@ -311,11 +312,11 @@ function DeleteSchoolModal({ school, onClose, onConfirm }) {
 export default function Admin() {
   const navigate = useNavigate()
   const user = useAuthStore(s => s.user)
-  const [tab, setTab]         = useState('usuarios')
-  const [users, setUsers]     = useState([])
+  const [tab, setTab]         = useState('visao')
   const [schools, setSchools] = useState([])
-  const [stats, setStats]     = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recarregar, setRecarregar] = useState(0)   // muda a cada "Atualizar": as abas do painel buscam de novo
+  const [fichaUid, setFichaUid] = useState(null)
   const [editUser, setEditUser]       = useState(null)
   const [newSchool, setNewSchool]     = useState(false)
   const [editSchool, setEditSchool]   = useState(null)
@@ -331,14 +332,10 @@ export default function Admin() {
 
   const fetchAll = async () => {
     setLoading(true)
+    setRecarregar(n => n + 1)
     try {
-      const [u, s, st] = await Promise.all([
-        api.get('/api/admin/users').then(r => r.data),
-        api.get('/api/admin/schools').then(r => r.data),
-        api.get('/api/admin/stats').then(r => r.data),
-      ])
-      setUsers(u); setSchools(s); setStats(st)
-    } catch { toast.error('Erro ao carregar dados.') }
+      setSchools(await api.get('/api/admin/schools').then(r => r.data))
+    } catch { toast.error('Erro ao carregar escolas.') }
     finally { setLoading(false) }
   }
 
@@ -390,7 +387,7 @@ export default function Admin() {
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl sm:text-3xl leading-tight break-words" style={{ color: 'var(--navy)' }}>Painel Administrativo</h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--muted)' }}>
-              Gerencie usuários, escolas e configurações do OPA
+              Professores, assinaturas, uso de IA e escolas do OPA
             </p>
           </div>
           <button onClick={fetchAll} className="btn-ghost gap-2 flex-shrink-0 p-2 sm:px-4" title="Atualizar">
@@ -398,142 +395,29 @@ export default function Admin() {
           </button>
         </div>
 
-        {/* Stats */}
-        {stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
-            {[
-              { label: 'Usuários', value: stats.total_users, color: 'var(--blue)' },
-              { label: 'Ativos', value: stats.active_users, color: 'var(--teal)' },
-              { label: 'Planos', value: stats.total_planos, color: 'var(--navy)' },
-              { label: 'Este mês', value: stats.planos_this_month, color: '#7c3aed' },
-              { label: 'Escolas', value: stats.total_schools, color: '#d97706' },
-            ].map(s => (
-              <div key={s.label} className="card p-4 text-center fade-in">
-                <p className="text-2xl font-display" style={{ color: s.color }}>{s.value}</p>
-                <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{s.label}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
         <div className="card overflow-hidden">
-          <div className="flex border-b px-2" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex border-b px-2 overflow-x-auto" style={{ borderColor: 'var(--border)' }}>
+            <Tab label="Visão geral" icon={LayoutDashboard} active={tab === 'visao'}
+              onClick={() => setTab('visao')} />
             <Tab label="Usuários" icon={Users} active={tab === 'usuarios'}
-              onClick={() => setTab('usuarios')} badge={users.length} />
+              onClick={() => setTab('usuarios')} />
+            <Tab label="Assinaturas" icon={CreditCard} active={tab === 'assinaturas'}
+              onClick={() => setTab('assinaturas')} />
             <Tab label="Escolas" icon={Building2} active={tab === 'escolas'}
               onClick={() => setTab('escolas')} badge={schools.length} />
           </div>
 
-          {loading ? (
+          {tab === 'visao' ? (
+            <VisaoGeral onAbrirUsuario={setFichaUid} recarregar={recarregar} />
+          ) : tab === 'usuarios' ? (
+            <UsuariosBusca onAbrirUsuario={setFichaUid} recarregar={recarregar}
+              onEditar={u => setEditUser({ ...u, is_active: u.ativo })} onExcluir={handleDeleteUser} />
+          ) : tab === 'assinaturas' ? (
+            <Assinaturas onAbrirUsuario={setFichaUid} recarregar={recarregar} />
+          ) : loading ? (
             <div className="flex items-center justify-center py-20">
               <Loader2 size={28} className="animate-spin" style={{ color: 'var(--blue)' }} />
             </div>
-          ) : tab === 'usuarios' ? (
-            <>
-            {/* Celular: um cartão por usuário */}
-            <ul className="md:hidden divide-y" style={{ borderColor: 'var(--border)' }}>
-              {users.map(u => (
-                <li key={u.id} className="px-4 py-3 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
-                    style={{ background: u.role === 'admin' ? 'var(--navy)' : 'var(--blue)' }}>
-                    {(u.nome_completo || u.username)[0].toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-sm break-words" style={{ color: 'var(--navy)' }}>
-                      {u.nome_completo || u.username}
-                    </p>
-                    {u.nome_completo && <p className="font-mono text-xs break-all" style={{ color: 'var(--muted)' }}>{u.username}</p>}
-                    {u.masp && <p className="text-xs" style={{ color: 'var(--muted)' }}>MASP {u.masp}</p>}
-                    {(u.disciplina || u.escola) && (
-                      <p className="text-xs mt-0.5 break-words" style={{ color: 'var(--muted)' }}>
-                        {[u.disciplina, u.escola].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      <span className={`badge ${u.role === 'admin' ? 'badge-blue' : 'bg-gray-100 text-gray-600'}`}>
-                        {u.role === 'admin' ? '🔐 Admin' : 'Professor'}
-                      </span>
-                      <span className={`badge ${u.is_active ? 'badge-teal' : 'badge-red'}`}>
-                        {u.is_active ? 'Ativo' : 'Inativo'}
-                      </span>
-                      <span className="badge badge-teal">{u.planos_count} plano{u.planos_count !== 1 ? 's' : ''}</span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1 flex-shrink-0">
-                    <button onClick={() => setEditUser(u)}
-                      className="p-2 rounded hover:bg-blue-50" style={{ color: 'var(--blue)' }} title="Editar">
-                      <Edit3 size={16} />
-                    </button>
-                    <button onClick={() => handleDeleteUser(u.id)}
-                      className="p-2 rounded hover:bg-red-50 text-red-400" title="Excluir">
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr style={{ background: 'var(--slate)' }}>
-                    {['Professor', 'Nome Completo', 'Perfil', 'Disciplina', 'Escola', 'Planos', 'Status', 'Ações'].map(h => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
-                        style={{ color: 'var(--muted)' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                  {users.map(u => (
-                    <tr key={u.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                            style={{ background: u.role === 'admin' ? 'var(--navy)' : 'var(--blue)' }}>
-                            {(u.nome_completo || u.username)[0].toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-mono text-xs" style={{ color: 'var(--muted)' }}>{u.username}</p>
-                            {u.masp && <p className="text-xs" style={{ color: 'var(--muted)' }}>MASP {u.masp}</p>}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-sm" style={{ color: 'var(--navy)' }}>
-                          {u.nome_completo || '—'}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`badge ${u.role === 'admin' ? 'badge-blue' : 'bg-gray-100 text-gray-600'}`}>
-                          {u.role === 'admin' ? '🔐 Admin' : 'Professor'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted)' }}>{u.disciplina || '—'}</td>
-                      <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted)' }}>{u.escola || '—'}</td>
-                      <td className="px-4 py-3"><span className="badge badge-teal">{u.planos_count}</span></td>
-                      <td className="px-4 py-3">
-                        <span className={`badge ${u.is_active ? 'badge-teal' : 'badge-red'}`}>
-                          {u.is_active ? 'Ativo' : 'Inativo'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => setEditUser(u)}
-                            className="p-1.5 rounded hover:bg-blue-50 transition-colors"
-                            style={{ color: 'var(--blue)' }} title="Editar">
-                            <Edit3 size={14} />
-                          </button>
-                          <button onClick={() => handleDeleteUser(u.id)}
-                            className="p-1.5 rounded hover:bg-red-50 text-red-400 transition-colors" title="Excluir">
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            </>
           ) : (
             <div>
               <div className="flex justify-end px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -621,6 +505,7 @@ export default function Admin() {
         </div>
       </div>
 
+      {fichaUid && <FichaUsuario uid={fichaUid} onClose={() => setFichaUid(null)} />}
       {editUser && <EditUserModal user={editUser} schools={schools} onClose={() => setEditUser(null)} onSave={fetchAll} />}
       {newSchool && <NewSchoolModal onClose={() => setNewSchool(false)} onSave={fetchAll} />}
       {editSchool && <EditSchoolModal school={editSchool} onClose={() => setEditSchool(null)} onSave={fetchAll} />}
