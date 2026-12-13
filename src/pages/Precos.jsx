@@ -22,7 +22,8 @@ const PLANOS = [
     recursos: [
       { texto: 'Planos de aula com IA (cota diária menor)', incluso: true },
       { texto: 'Integração BNCC completa', incluso: true },
-      { texto: 'Geração de PDF', incluso: true },
+      { texto: 'PDF com logo da escola', incluso: true },
+      { texto: 'Relatório SAA (inclusão)', incluso: true },
       { texto: 'Cota de IA 3 vezes maior', incluso: false },
       { texto: 'Suporte prioritário', incluso: false },
     ],
@@ -64,7 +65,7 @@ const FAQS = [
   { q: 'Posso cancelar a qualquer momento?', r: 'Sim. Sem fidelidade. No cartão, cancele nesta página com um clique: a renovação para e você mantém o acesso até o fim do período pago. No Pix não há renovação automática.' },
   { q: 'Qual a diferença entre cartão e Pix?', r: 'No cartão a assinatura renova sozinha a cada mês ou ano. No Pix você paga um período por vez (um mês ou um ano) e renova quando quiser; se pagar antes de vencer, o novo período é somado ao que falta.' },
   { q: 'O que é a oferta de fundador?', r: 'Quem assina durante a oferta de lançamento paga o preço de fundador, e esse preço fica garantido nas renovações.' },
-  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente, com uma cota diária menor de uso da IA.' },
+  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente e tem todos os recursos, com uma cota diária menor de uso da IA. Quando a cota acaba, ela volta no dia seguinte, ou você pode assinar o plano Professor para ter 3 vezes mais.' },
   { q: 'Quais formas de pagamento são aceitas?', r: 'Cartão de crédito e Pix. O pagamento é processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central. O OPA não vê nem guarda os dados do seu cartão.' },
   { q: 'A plataforma funciona para todas as disciplinas?', r: 'Sim. BNCC completa para todas as disciplinas da Educação Infantil, do Ensino Fundamental e do Ensino Médio.' },
 ]
