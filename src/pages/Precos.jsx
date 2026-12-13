@@ -173,6 +173,11 @@ function CardPlano({ plano, anual, precos, metodo, setMetodo, onSelect, planAtua
         </div>
 
         {pago && !isCurrent && (
+          <p className="text-xs font-semibold mb-2" style={{ color: 'rgba(255,255,255,0.85)' }}>
+            Escolha como pagar:
+          </p>
+        )}
+        {pago && !isCurrent && (
           <div className="grid grid-cols-2 gap-2 mb-6" role="radiogroup" aria-label="Forma de pagamento">
             {[
               { id: 'cartao', titulo: 'Cartão', sub: 'renova sozinho' },
@@ -221,7 +226,7 @@ function CardPlano({ plano, anual, precos, metodo, setMetodo, onSelect, planAtua
           {isCurrent ? 'Plano atual' : (plano.id === 'professor' && podeRenovar && !isLoading) ? <>Somar mais tempo <ArrowRight size={14} /></> : isLoading ? (
             <><Loader2 size={14} className="animate-spin" /> Redirecionando…</>
           ) : (
-            <>{plano.cta} <ArrowRight size={14} /></>
+            <>{pago ? (metodo === 'pix' ? 'Pagar com Pix' : 'Assinar com cartão') : plano.cta} <ArrowRight size={14} /></>
           )}
         </button>
       </div>
