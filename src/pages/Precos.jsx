@@ -1,6 +1,6 @@
-// src/pages/Precos.jsx — com integração Stripe
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+// src/pages/Precos.jsx — assinatura via Asaas (cartão recorrente ou Pix)
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { api, mensagemErro } from '../services/api'
 import toast from 'react-hot-toast'
@@ -9,41 +9,36 @@ import {
   ArrowRight, Star, Shield, Zap, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react'
 
+// Preços padrão (o servidor confirma os valores e a oferta de fundador em /api/asaas/precos)
+const PRECO_PADRAO = { mensal: 14.90, anual: 129.00, fundador: true, fundador_ate: '2027-03-31' }
+
 const PLANOS = [
   {
     id: 'free',
     nome: 'Gratuito',
-    preco_mensal: 0,
-    preco_anual: 0,
     descricao: 'Para experimentar e conhecer a plataforma',
     destaque: false,
     cta: 'Começar grátis',
     recursos: [
-      { texto: '3 planos de aula por mês', incluso: true },
+      { texto: 'Planos de aula com IA (cota diária menor)', incluso: true },
       { texto: 'Integração BNCC completa', incluso: true },
       { texto: 'Geração de PDF', incluso: true },
-      { texto: 'Logo da escola no PDF', incluso: false },
-      { texto: 'Geração com IA', incluso: false },
-      { texto: 'Relatório SAA (inclusão)', incluso: false },
-      { texto: 'Planos ilimitados', incluso: false },
+      { texto: 'Cota de IA 3 vezes maior', incluso: false },
       { texto: 'Suporte prioritário', incluso: false },
     ],
   },
   {
     id: 'professor',
     nome: 'Professor',
-    preco_mensal: 27.90,
-    preco_anual: 18.60,
     descricao: 'Para o professor que quer produtividade máxima',
     destaque: true,
     badge: 'Mais popular',
     cta: 'Assinar agora',
     recursos: [
-      { texto: 'Planos ilimitados', incluso: true },
+      { texto: 'Cota de IA 3 vezes maior (uso justo)', incluso: true },
       { texto: 'Integração BNCC completa', incluso: true },
       { texto: 'Geração de PDF profissional', incluso: true },
       { texto: 'Logo da escola no PDF', incluso: true },
-      { texto: 'Geração com IA (GPT-4o)', incluso: true },
       { texto: 'Relatório SAA (inclusão)', incluso: true },
       { texto: 'Histórico completo de planos', incluso: true },
       { texto: 'Suporte por e-mail', incluso: true },
@@ -52,31 +47,29 @@ const PLANOS = [
   {
     id: 'escola',
     nome: 'Escola',
-    preco_mensal: 129,
-    preco_anual: 107,
-    descricao: 'Para gestores e coordenações pedagógicas',
+    descricao: 'Para escolas e redes: a escola paga por professor',
     destaque: false,
     cta: 'Falar com equipe',
     recursos: [
       { texto: 'Tudo do plano Professor', incluso: true },
-      { texto: 'Até 20 professores', incluso: true },
-      { texto: 'Painel administrativo', incluso: true },
-      { texto: 'Logo personalizada por turma', incluso: true },
-      { texto: 'Relatórios de uso', incluso: true },
-      { texto: 'Onboarding dedicado', incluso: true },
+      { texto: 'Preço por professor', incluso: true },
+      { texto: 'Cobrança única para a escola', incluso: true },
+      { texto: 'Onboarding da equipe', incluso: true },
       { texto: 'Suporte prioritário', incluso: true },
-      { texto: 'Personalização de marca', incluso: true },
     ],
   },
 ]
 
 const FAQS = [
-  { q: 'Posso cancelar a qualquer momento?', r: 'Sim. Sem fidelidade. Cancele com um clique e mantenha o acesso até o final do período pago.' },
-  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente, com limite de 3 planos por mês. Use indefinidamente.' },
-  { q: 'Como funciona o plano anual?', r: 'Você paga adiantado 12 meses com ~33% de desconto. O valor é cobrado uma única vez.' },
-  { q: 'Quais formas de pagamento são aceitas?', r: 'Cartão de crédito (Visa, Master, Elo, Amex) e PIX. O pagamento é processado pelo Stripe com segurança máxima.' },
-  { q: 'A plataforma funciona para todas as disciplinas?', r: 'Sim. BNCC completa para todas as disciplinas do EF e EM. A IA é treinada para o contexto educacional brasileiro.' },
+  { q: 'Posso cancelar a qualquer momento?', r: 'Sim. Sem fidelidade. No cartão, cancele nesta página com um clique: a renovação para e você mantém o acesso até o fim do período pago. No Pix não há renovação automática.' },
+  { q: 'Qual a diferença entre cartão e Pix?', r: 'No cartão a assinatura renova sozinha a cada mês ou ano. No Pix você paga um período por vez (um mês ou um ano) e renova quando quiser; se pagar antes de vencer, o novo período é somado ao que falta.' },
+  { q: 'O que é a oferta de fundador?', r: 'Quem assina durante a oferta de lançamento paga o preço de fundador, e esse preço fica garantido nas renovações.' },
+  { q: 'O plano gratuito tem limite de tempo?', r: 'Não. É permanente, com uma cota diária menor de uso da IA.' },
+  { q: 'Quais formas de pagamento são aceitas?', r: 'Cartão de crédito e Pix. O pagamento é processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central. O OPA não vê nem guarda os dados do seu cartão.' },
+  { q: 'A plataforma funciona para todas as disciplinas?', r: 'Sim. BNCC completa para todas as disciplinas da Educação Infantil, do Ensino Fundamental e do Ensino Médio.' },
 ]
+
+const brl = (v) => Number(v).toFixed(2).replace('.', ',')
 
 function RecursoItem({ texto, incluso }) {
   return (
@@ -111,13 +104,13 @@ function FaqItem({ q, r }) {
   )
 }
 
-function CardPlano({ plano, anual, onSelect, planAtual, loading }) {
-  const preco = anual ? plano.preco_anual : plano.preco_mensal
+function CardPlano({ plano, anual, precos, metodo, setMetodo, onSelect, planAtual, podeRenovar, loading }) {
   const isDestaque = plano.destaque
-  const isCurrent = planAtual === plano.id
+  const isCurrent = planAtual === plano.id && !(plano.id === 'professor' && podeRenovar)
   const isLoading = loading === plano.id
-
-  const formatPreco = (v) => v.toFixed(2).replace('.', ',')
+  const pago = plano.id === 'professor'
+  const valor = pago ? (anual ? precos.anual : precos.mensal) : 0
+  const cor = (claro, escuro) => (isDestaque ? claro : escuro)
 
   return (
     <div
@@ -135,49 +128,66 @@ function CardPlano({ plano, anual, onSelect, planAtual, loading }) {
           <span className="flex items-center gap-1 px-4 py-1 rounded-full text-xs font-bold text-white"
             style={{ background: 'var(--teal)' }}>
             <Star size={10} fill="currentColor" />
-            {plano.badge}
+            {pago && precos.fundador ? 'Preço de fundador' : plano.badge}
           </span>
         </div>
       )}
 
       <div className="p-7 flex flex-col flex-1">
         <div className="mb-6">
-          <h3 className="font-display text-xl mb-1"
-            style={{ color: isDestaque ? 'white' : 'var(--navy)' }}>
+          <h3 className="font-display text-xl mb-1" style={{ color: cor('white', 'var(--navy)') }}>
             {plano.nome}
           </h3>
-          <p className="text-xs leading-relaxed"
-            style={{ color: isDestaque ? 'rgba(255,255,255,0.6)' : 'var(--muted)' }}>
+          <p className="text-xs leading-relaxed" style={{ color: cor('rgba(255,255,255,0.6)', 'var(--muted)') }}>
             {plano.descricao}
           </p>
         </div>
 
         <div className="mb-6">
-          {preco === 0 ? (
-            <span className="font-display text-4xl" style={{ color: isDestaque ? 'white' : 'var(--navy)' }}>
-              Grátis
-            </span>
+          {plano.id === 'escola' ? (
+            <span className="font-display text-2xl" style={{ color: 'var(--navy)' }}>Sob consulta</span>
+          ) : valor === 0 ? (
+            <span className="font-display text-4xl" style={{ color: cor('white', 'var(--navy)') }}>Grátis</span>
           ) : (
             <div>
               <div className="flex items-end gap-1">
-                <span className="text-sm font-medium"
-                  style={{ color: isDestaque ? 'rgba(255,255,255,0.7)' : 'var(--muted)' }}>R$</span>
-                <span className="font-display text-4xl leading-none"
-                  style={{ color: isDestaque ? 'white' : 'var(--navy)' }}>
-                  {formatPreco(preco)}
+                <span className="text-sm font-medium" style={{ color: cor('rgba(255,255,255,0.7)', 'var(--muted)') }}>R$</span>
+                <span className="font-display text-4xl leading-none" style={{ color: cor('white', 'var(--navy)') }}>
+                  {brl(valor)}
                 </span>
-                <span className="text-sm mb-1"
-                  style={{ color: isDestaque ? 'rgba(255,255,255,0.6)' : 'var(--muted)' }}>/mês</span>
+                <span className="text-sm mb-1" style={{ color: cor('rgba(255,255,255,0.6)', 'var(--muted)') }}>
+                  {anual ? '/ano' : '/mês'}
+                </span>
               </div>
-              {anual && (
-                <p className="text-xs mt-1"
-                  style={{ color: isDestaque ? 'rgba(255,255,255,0.5)' : 'var(--muted)' }}>
-                  Cobrado R$ {formatPreco(preco * 12)}/ano · Economize 33%
-                </p>
-              )}
+              <p className="text-xs mt-1" style={{ color: cor('rgba(255,255,255,0.5)', 'var(--muted)') }}>
+                {anual ? `Equivale a R$ ${brl(valor / 12)}/mês` : 'Menos de R$ 1 por dia'}
+                {precos.fundador && precos.fundador_ate &&
+                  ` · Oferta de fundador até ${precos.fundador_ate.split('-').reverse().join('/')}`}
+              </p>
             </div>
           )}
         </div>
+
+        {pago && !isCurrent && (
+          <div className="grid grid-cols-2 gap-2 mb-6" role="radiogroup" aria-label="Forma de pagamento">
+            {[
+              { id: 'cartao', titulo: 'Cartão', sub: 'renova sozinho' },
+              { id: 'pix', titulo: 'Pix', sub: anual ? 'paga 1 ano' : 'paga 1 mês' },
+            ].map(m => (
+              <button key={m.id} type="button" role="radio" aria-checked={metodo === m.id}
+                onClick={() => setMetodo(m.id)}
+                className="rounded-xl py-2 px-3 text-left border transition-all"
+                style={{
+                  borderColor: metodo === m.id ? 'var(--teal)' : 'rgba(255,255,255,0.25)',
+                  background: metodo === m.id ? 'rgba(20,184,166,0.15)' : 'transparent',
+                  color: 'white',
+                }}>
+                <span className="block text-sm font-semibold">{m.titulo}</span>
+                <span className="block text-xs" style={{ opacity: 0.7 }}>{m.sub}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <ul className="flex flex-col gap-2.5 mb-8 flex-1">
           {plano.recursos.map((r, i) => (
@@ -198,7 +208,7 @@ function CardPlano({ plano, anual, onSelect, planAtual, loading }) {
                   ? { background: 'var(--slate)', color: 'var(--navy)', border: '1px solid var(--border)' }
                   : { background: 'var(--navy)', color: 'white' }
           }>
-          {isCurrent ? 'Plano atual' : isLoading ? (
+          {isCurrent ? 'Plano atual' : (plano.id === 'professor' && podeRenovar && !isLoading) ? <>Somar mais tempo <ArrowRight size={14} /></> : isLoading ? (
             <><Loader2 size={14} className="animate-spin" /> Redirecionando…</>
           ) : (
             <>{plano.cta} <ArrowRight size={14} /></>
@@ -211,10 +221,27 @@ function CardPlano({ plano, anual, onSelect, planAtual, loading }) {
 
 export default function Precos() {
   const [anual, setAnual]     = useState(false)
+  const [metodo, setMetodo]   = useState('cartao')
   const [loading, setLoading] = useState(null)
+  const [precos, setPrecos]   = useState(PRECO_PADRAO)
+  const [assinatura, setAssinatura] = useState(null)
+  const [cancelando, setCancelando] = useState(false)
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const user = useAuthStore(s => s.user)
-  const planAtual = user?.plan_type || 'free'
+  const planAtual = assinatura?.plan_type || user?.plan_type || 'free'
+
+  useEffect(() => {
+    if (params.get('cancelado')) toast('Pagamento não concluído. Nada foi cobrado.')
+    if (params.get('expirado')) toast('O link de pagamento expirou. É só tentar de novo.')
+    if (!user) return
+    api.get('/api/asaas/precos').then(r => setPrecos(r.data)).catch(() => {})
+    api.get('/api/asaas/status').then(r => setAssinatura(r.data)).catch(() => {})
+  }, [user])
+
+  // Quem pagou pelo Asaas sem renovação automática (Pix ou cartão cancelado) pode comprar mais tempo
+  const podeRenovar = !!(assinatura?.metodo && !assinatura.renova_sozinho && assinatura.status !== 'expirado')
+  const economia = Math.round((1 - precos.anual / (precos.mensal * 12)) * 100)
 
   const handleSelect = async (plano) => {
     if (plano.id === 'free') {
@@ -225,8 +252,6 @@ export default function Precos() {
       window.open('mailto:contato@opa5.com.br?subject=Plano Escola OPA', '_blank')
       return
     }
-
-    // Plano professor — inicia checkout Stripe
     if (!user) {
       navigate('/register')
       return
@@ -234,15 +259,29 @@ export default function Precos() {
 
     setLoading(plano.id)
     try {
-      const { checkout_url } = await api.post('/api/stripe/checkout', {
+      const { checkout_url } = await api.post('/api/asaas/checkout', {
         ciclo: anual ? 'anual' : 'mensal',
+        metodo,
       }).then(r => r.data)
-
-      // Redireciona para o checkout do Stripe
       window.location.href = checkout_url
     } catch (e) {
       toast.error(mensagemErro(e, 'Erro ao iniciar pagamento. Tente novamente.'))
       setLoading(null)
+    }
+  }
+
+  const cancelar = async () => {
+    if (!window.confirm('Cancelar a renovação automática? Você continua com acesso até o fim do período já pago.')) return
+    setCancelando(true)
+    try {
+      const r = await api.post('/api/asaas/cancelar').then(x => x.data)
+      toast.success(r.valido_ate ? `Renovação cancelada. Acesso até ${r.valido_ate}.` : 'Renovação cancelada.')
+      const st = await api.get('/api/asaas/status').then(x => x.data)
+      setAssinatura(st)
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Não foi possível cancelar agora.'))
+    } finally {
+      setCancelando(false)
     }
   }
 
@@ -290,6 +329,27 @@ export default function Precos() {
           </p>
         </div>
 
+        {assinatura?.valido_ate && (
+          <div className="card p-5 mb-10 max-w-xl mx-auto text-sm fade-in" style={{ color: 'var(--navy)' }}>
+            <p className="font-semibold mb-1">
+              {assinatura.status === 'expirado' ? 'Sua assinatura venceu' : 'Sua assinatura'}
+            </p>
+            <p style={{ color: 'var(--muted)' }}>
+              {assinatura.status === 'expirado'
+                ? `Venceu em ${assinatura.valido_ate}. Assine de novo quando quiser.`
+                : assinatura.renova_sozinho
+                  ? `Plano Professor ${assinatura.ciclo} no cartão. Renova sozinho; próximo período a partir de ${assinatura.valido_ate}.`
+                  : `Plano Professor com acesso até ${assinatura.valido_ate}${assinatura.metodo === 'pix' ? '. Pague outro Pix antes disso para somar mais tempo.' : '. A renovação foi cancelada.'}`}
+            </p>
+            {assinatura.renova_sozinho && (
+              <button onClick={cancelar} disabled={cancelando}
+                className="btn-ghost text-xs mt-3 px-0" style={{ color: 'var(--muted)' }}>
+                {cancelando ? 'Cancelando…' : 'Cancelar renovação automática'}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Toggle mensal/anual */}
         <div className="flex items-center justify-center gap-4 mb-12">
           <span className="text-sm font-medium" style={{ color: anual ? 'var(--muted)' : 'var(--navy)' }}>
@@ -304,14 +364,15 @@ export default function Precos() {
           <span className="text-sm font-medium" style={{ color: anual ? 'var(--navy)' : 'var(--muted)' }}>
             Anual
             <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold"
-              style={{ background: 'var(--sage)', color: 'var(--teal)' }}>-33%</span>
+              style={{ background: 'var(--sage)', color: 'var(--teal)' }}>-{economia}%</span>
           </span>
         </div>
 
         {/* Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch mb-20 px-4">
           {PLANOS.map(plano => (
-            <CardPlano key={plano.id} plano={plano} anual={anual}
+            <CardPlano key={plano.id} plano={plano} anual={anual} precos={precos}
+              metodo={metodo} setMetodo={setMetodo} podeRenovar={podeRenovar}
               onSelect={handleSelect} planAtual={planAtual} loading={loading} />
           ))}
         </div>
@@ -319,7 +380,7 @@ export default function Precos() {
         {/* Selos */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
           {[
-            { icon: Shield, titulo: 'Pagamento 100% seguro', desc: 'Processado pelo Stripe. Aceitamos cartão e PIX.' },
+            { icon: Shield, titulo: 'Pagamento 100% seguro', desc: 'Processado pelo Asaas. Aceitamos cartão e Pix.' },
             { icon: Zap,    titulo: 'Ativação imediata', desc: 'Acesso liberado em segundos após confirmação.' },
             { icon: Users,  titulo: 'Suporte em português', desc: 'Resposta em até 24h em dias úteis.' },
           ].map(({ icon: Icon, titulo, desc }) => (

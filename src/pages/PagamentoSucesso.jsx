@@ -1,5 +1,5 @@
 // src/pages/PagamentoSucesso.jsx
-// Página exibida após pagamento confirmado pelo Stripe
+// Página exibida na volta do pagamento no Asaas
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -13,20 +13,29 @@ export default function PagamentoSucesso() {
   const { user, setAuth } = useAuthStore()
   const [loading, setLoading] = useState(true)
 
+  const [confirmado, setConfirmado] = useState(false)
+
   useEffect(() => {
-    // Aguarda 2s para o webhook processar e então atualiza os dados do usuário
-    const timer = setTimeout(async () => {
+    // O Asaas avisa o servidor por webhook; consulta o status por até ~40 s
+    let vivo = true
+    let tentativas = 0
+    const checar = async () => {
+      tentativas += 1
       try {
-        const me = await api.get('/api/auth/me').then(r => r.data)
-        // Atualiza o store com o novo plan_type
-        const token = localStorage.getItem('opa5_token')
-        if (token) {
-          setAuth({ ...user, plan_type: me.plan_type || 'professor' }, token)
+        const st = await api.get('/api/asaas/status').then(r => r.data)
+        if (st.is_paid) {
+          const token = localStorage.getItem('opa5_token')
+          if (token) setAuth({ ...user, plan_type: st.plan_type }, token)
+          if (vivo) { setConfirmado(true); setLoading(false) }
+          return
         }
-      } catch { /* silencia */ }
-      finally { setLoading(false) }
-    }, 2500)
-    return () => clearTimeout(timer)
+      } catch { /* tenta de novo */ }
+      if (!vivo) return
+      if (tentativas < 14) setTimeout(checar, 3000)
+      else setLoading(false)
+    }
+    checar()
+    return () => { vivo = false }
   }, [])
 
   return (
@@ -46,13 +55,17 @@ export default function PagamentoSucesso() {
         </div>
 
         <h1 className="font-display text-3xl mb-3" style={{ color: 'var(--navy)' }}>
-          Pagamento confirmado!
+          {confirmado ? 'Pagamento confirmado!' : loading ? 'Confirmando seu pagamento…' : 'Pagamento recebido'}
         </h1>
         <p className="text-base mb-2" style={{ color: 'var(--muted)' }}>
           Bem-vindo ao plano <strong style={{ color: 'var(--teal)' }}>Professor</strong>!
         </p>
         <p className="text-sm mb-8" style={{ color: 'var(--muted)' }}>
-          Seu acesso foi ativado. Agora você pode criar planos de aula ilimitados com IA.
+          {confirmado
+            ? 'Seu acesso foi ativado. Agora você tem uma cota de IA 3 vezes maior.'
+            : loading
+              ? 'Isso costuma levar alguns segundos.'
+              : 'A confirmação ainda não chegou. Ela pode levar alguns minutos; o plano é ativado sozinho assim que o Asaas confirmar.'}
         </p>
 
         {/* Destaques do plano */}
@@ -62,8 +75,8 @@ export default function PagamentoSucesso() {
             O que você ganhou acesso:
           </p>
           {[
-            'Planos de aula ilimitados',
-            'Geração com IA (GPT-4o)',
+            'Cota de IA 3 vezes maior',
+            'Geração de planos com IA',
             'Relatório SAA para inclusão',
             'PDF com logo da escola',
             'Integração BNCC completa',
