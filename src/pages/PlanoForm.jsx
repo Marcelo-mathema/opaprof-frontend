@@ -228,7 +228,7 @@ export default function PlanoForm() {
       setUsouIA(true)
       toast.success('Planejamento gerado com IA!')
     } catch (e) {
-      toast.error(mensagemErro(e, 'Erro ao usar IA.'))
+      toast.error(mensagemErro(e, 'Erro ao usar IA.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
     } finally {
       setLoadingIA(false)
     }
@@ -250,7 +250,7 @@ export default function PlanoForm() {
       setUsouIA(true)
       toast.success('Relatório de inclusão gerado!')
     } catch (e) {
-      toast.error(mensagemErro(e, 'Erro ao gerar relatório de inclusão.'))
+      toast.error(mensagemErro(e, 'Erro ao gerar relatório de inclusão.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
     } finally {
       setLoadingSAA(false)
     }
