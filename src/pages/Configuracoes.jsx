@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { CreditCard, ExternalLink, Loader2 } from 'lucide-react'
+import { CreditCard, ExternalLink, Loader2, Building2 } from 'lucide-react'
+import MinhaEscola from '../components/escola/MinhaEscola'
 import Layout from '../components/layout/Layout'
 import { useAuthStore } from '../store/authStore'
 import { COBRANCA_ATIVA } from '../lib/cobranca'
@@ -109,7 +110,14 @@ export default function Configuracoes() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-400 mt-4">Para alterar seus dados, entre em contato com o administrador.</p>
+          <p className="text-xs text-slate-400 mt-4">Para alterar outros dados, entre em contato com o administrador. A escola você altera logo abaixo.</p>
+        </div>
+
+        <div className="bg-white rounded-xl border p-6 mt-6" style={{ borderColor: 'var(--border)' }}>
+          <h2 className="font-semibold text-lg mb-4 flex items-center gap-2" style={{ color: 'var(--navy)' }}>
+            <Building2 size={18} /> Minha escola
+          </h2>
+          <MinhaEscola />
         </div>
 
         {COBRANCA_ATIVA && (

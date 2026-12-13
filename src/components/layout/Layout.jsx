@@ -8,6 +8,7 @@ import {
 import { COBRANCA_ATIVA } from '../../lib/cobranca'
 import { useAuthStore } from '../../store/authStore'
 import toast from 'react-hot-toast'
+import AvisoUsuario from '../AvisoUsuario'
 
 export default function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -36,6 +37,7 @@ export default function Layout({ children }) {
           {children}
         </main>
       </div>
+      <AvisoUsuario />
     </div>
   )
 }

@@ -5,13 +5,14 @@ import {
   Users, Building2, Edit3, Trash2, Upload,
   Plus, X, Check, Loader2, ArrowLeft,
   Eye, EyeOff, RefreshCw, Link as LinkIcon,
-  Pencil, LayoutDashboard, CreditCard
+  Pencil, LayoutDashboard, CreditCard, GitMerge, ShieldCheck, Search
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import Layout from '../components/layout/Layout'
 import { VisaoGeral, UsuariosBusca, Assinaturas, FichaUsuario } from './admin/Painel'
+import { erroLogo, urlLogo, UFS } from '../components/escola/logo'
 
 const DISCIPLINAS = [
   'Matemática','Português','História','Geografia','Ciências',
@@ -169,8 +170,28 @@ function EditUserModal({ user, schools, onClose, onSave }) {
   )
 }
 
+function CamposCidade({ cidade, setCidade, uf, setUf }) {
+  return (
+    <div className="grid grid-cols-[1fr_90px] gap-2">
+      <div>
+        <label className="label">Cidade</label>
+        <input className="input" value={cidade} onChange={e => setCidade(e.target.value)} maxLength={120} />
+      </div>
+      <div>
+        <label className="label">UF</label>
+        <select className="input" value={uf} onChange={e => setUf(e.target.value)}>
+          <option value="">—</option>
+          {UFS.map(u => <option key={u} value={u}>{u}</option>)}
+        </select>
+      </div>
+    </div>
+  )
+}
+
 function NewSchoolModal({ onClose, onSave }) {
   const [nome, setNome] = useState('')
+  const [cidade, setCidade] = useState('')
+  const [uf, setUf] = useState('')
   const [logo, setLogo] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -180,6 +201,8 @@ function NewSchoolModal({ onClose, onSave }) {
     try {
       const fd = new FormData()
       fd.append('nome', nome.trim())
+      fd.append('cidade', cidade.trim())
+      fd.append('uf', uf)
       if (logo) fd.append('logo', logo)
       await api.post('/api/admin/schools', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       toast.success('Escola cadastrada!')
@@ -203,11 +226,16 @@ function NewSchoolModal({ onClose, onSave }) {
             <input className="input" placeholder="Ex: E.E. João Paulo II"
               value={nome} onChange={e => setNome(e.target.value)} />
           </div>
+          <CamposCidade cidade={cidade} setCidade={setCidade} uf={uf} setUf={setUf} />
           <div>
             <label className="label">Logo (PNG/JPG)</label>
             <input type="file" accept=".png,.jpg,.jpeg,.webp"
               className="input py-2 text-sm cursor-pointer"
-              onChange={e => setLogo(e.target.files[0])} />
+              onChange={e => {
+                const f = e.target.files[0] || null
+                const erro = erroLogo(f)
+                if (erro) { toast.error(erro); e.target.value = ''; setLogo(null) } else setLogo(f)
+              }} />
             {logo && <p className="text-xs mt-1 text-green-600">✓ {logo.name}</p>}
           </div>
         </div>
@@ -225,6 +253,9 @@ function NewSchoolModal({ onClose, onSave }) {
 
 function EditSchoolModal({ school, onClose, onSave }) {
   const [nome, setNome] = useState(school.nome)
+  const [cidade, setCidade] = useState(school.cidade || '')
+  const [uf, setUf] = useState(school.uf || '')
+  const [verificada, setVerificada] = useState(school.verificada !== false)
   const [loading, setLoading] = useState(false)
 
   const save = async () => {
@@ -233,6 +264,9 @@ function EditSchoolModal({ school, onClose, onSave }) {
     try {
       const fd = new FormData()
       fd.append('nome', nome.trim())
+      fd.append('cidade', cidade.trim())
+      fd.append('uf', uf)
+      fd.append('verificada', verificada ? 'true' : 'false')
       await api.put(`/api/admin/schools/${school.id}`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
@@ -251,15 +285,107 @@ function EditSchoolModal({ school, onClose, onSave }) {
           <h3 className="font-display text-lg" style={{ color: 'var(--navy)' }}>Editar Escola</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
         </div>
-        <div className="px-6 py-5">
-          <label className="label">Nome da escola</label>
-          <input className="input" value={nome} onChange={e => setNome(e.target.value)} />
+        <div className="px-6 py-5 flex flex-col gap-4">
+          <div>
+            <label className="label">Nome da escola</label>
+            <input className="input" value={nome} onChange={e => setNome(e.target.value)} />
+          </div>
+          <CamposCidade cidade={cidade} setCidade={setCidade} uf={uf} setUf={setUf} />
+          <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--ink)' }}>
+            <input type="checkbox" checked={verificada} onChange={e => setVerificada(e.target.checked)} />
+            Escola conferida (só o admin troca o logo)
+          </label>
+          {school.criada_por_nome && (
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>Cadastrada pelo professor {school.criada_por_nome}.</p>
+          )}
         </div>
         <div className="flex justify-end gap-2 px-6 pb-5">
           <button onClick={onClose} className="btn-ghost">Cancelar</button>
           <button onClick={save} disabled={loading} className="btn-primary gap-2">
             {loading ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
             Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MesclarSchoolModal({ school, schools, onClose, onSave }) {
+  const [destinoId, setDestinoId] = useState('')
+  const [parecidas, setParecidas] = useState([])
+  const [filtro, setFiltro] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    api.get('/api/schools/search', { params: { q: school.nome, cidade: school.cidade || '' } })
+      .then(r => setParecidas((r.data || []).filter(e => e.id !== school.id)))
+      .catch(() => {})
+  }, [school.id])
+
+  const outras = schools.filter(s => s.id !== school.id &&
+    (!filtro || `${s.nome} ${s.cidade}`.toLowerCase().includes(filtro.toLowerCase())))
+  const destino = schools.find(s => String(s.id) === String(destinoId))
+
+  const mesclar = async () => {
+    if (!destino) return toast.error('Escolha a escola que fica.')
+    setLoading(true)
+    try {
+      const r = await api.post(`/api/admin/schools/${school.id}/mesclar`, { destino_id: destino.id }).then(x => x.data)
+      toast.success(`Mesclada: ${r.professores_movidos} professor(es) e ${r.planos_movidos} plano(s) movidos.`)
+      onSave(); onClose()
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Erro ao mesclar.'))
+    } finally { setLoading(false) }
+  }
+
+  // Homônimas já levam "(Cidade/UF)" no nome: não repete.
+  const rotulo = s => `${s.nome}${s.cidade && !s.nome.trim().endsWith(')') ? ` (${s.cidade}${s.uf ? '/' + s.uf : ''})` : ''}`
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg fade-in">
+        <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+          <h3 className="font-display text-lg" style={{ color: 'var(--navy)' }}>Mesclar escola duplicada</h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+        </div>
+        <div className="px-6 py-5 flex flex-col gap-4 text-sm">
+          <p style={{ color: 'var(--muted)' }}>
+            <strong style={{ color: 'var(--navy)' }}>{rotulo(school)}</strong> será apagada. Os {school.users_count} professor(es)
+            e {school.planos_count || 0} plano(s) dela passam para a escola escolhida abaixo. Se a escolhida não tiver logo, herda o desta.
+          </p>
+          {parecidas.length > 0 && (
+            <div>
+              <p className="label">Parecidas</p>
+              <div className="flex flex-col gap-1">
+                {parecidas.map(e => (
+                  <label key={e.id} className="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="destino" checked={String(destinoId) === String(e.id)}
+                      onChange={() => setDestinoId(e.id)} />
+                    <span>{rotulo(e)}{e.verificada === false ? ' · não verificada' : ''}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <div>
+            <p className="label">Ou procure qualquer escola</p>
+            <input className="input mb-2" placeholder="Filtrar por nome ou cidade" value={filtro} onChange={e => setFiltro(e.target.value)} />
+            <select className="input" size={5} value={destinoId} onChange={e => setDestinoId(e.target.value)}>
+              {outras.map(s => <option key={s.id} value={s.id}>{rotulo(s)}</option>)}
+            </select>
+          </div>
+          {destino && (
+            <p className="text-xs p-3 rounded-lg bg-amber-50 text-amber-800">
+              Fica: <strong>{rotulo(destino)}</strong>. Esta ação não pode ser desfeita.
+            </p>
+          )}
+        </div>
+        <div className="flex justify-end gap-2 px-6 pb-5">
+          <button onClick={onClose} className="btn-ghost">Cancelar</button>
+          <button onClick={mesclar} disabled={loading || !destino} className="btn-primary gap-2">
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <GitMerge size={14} />}
+            Mesclar
           </button>
         </div>
       </div>
@@ -321,6 +447,9 @@ export default function Admin() {
   const [newSchool, setNewSchool]     = useState(false)
   const [editSchool, setEditSchool]   = useState(null)
   const [deleteSchool, setDeleteSchool] = useState(null)
+  const [mesclarSchool, setMesclarSchool] = useState(null)
+  const [filtroEscolas, setFiltroEscolas] = useState('')
+  const [soNaoVerificadas, setSoNaoVerificadas] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(null)
 
   useEffect(() => {
@@ -350,8 +479,18 @@ export default function Admin() {
     } catch (e) { toast.error(mensagemErro(e, 'Erro.')) }
   }
 
+  const handleVerificar = async (s) => {
+    try {
+      await api.post(`/api/admin/schools/${s.id}/verificar`)
+      toast.success('Escola marcada como conferida.')
+      fetchAll()
+    } catch (e) { toast.error(mensagemErro(e, 'Erro ao verificar.')) }
+  }
+
   const handleUploadLogo = async (schoolId, file) => {
     if (!file) return
+    const erro = erroLogo(file)
+    if (erro) return toast.error(erro)
     setUploadingLogo(schoolId)
     try {
       const fd = new FormData()
@@ -361,7 +500,7 @@ export default function Admin() {
       })
       toast.success('Logo atualizada!')
       fetchAll()
-    } catch { toast.error('Erro ao enviar logo.') }
+    } catch (e) { toast.error(mensagemErro(e, 'Erro ao enviar logo.')) }
     finally { setUploadingLogo(null) }
   }
 
@@ -420,7 +559,17 @@ export default function Admin() {
             </div>
           ) : (
             <div>
-              <div className="flex justify-end px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
+                  <input className="input pl-9 py-2 text-sm" placeholder="Buscar escola ou cidade"
+                    value={filtroEscolas} onChange={e => setFiltroEscolas(e.target.value)} />
+                </div>
+                <button onClick={() => setSoNaoVerificadas(v => !v)}
+                  className={`text-sm px-3 py-2 rounded-lg border ${soNaoVerificadas ? 'bg-amber-50 border-amber-300 text-amber-800' : ''}`}
+                  style={soNaoVerificadas ? {} : { borderColor: 'var(--border)', color: 'var(--muted)' }}>
+                  Não verificadas ({schools.filter(s => s.verificada === false).length})
+                </button>
                 <button onClick={() => setNewSchool(true)} className="btn-primary gap-2 text-sm">
                   <Plus size={14} /> Nova Escola
                 </button>
@@ -434,7 +583,9 @@ export default function Admin() {
                       <Plus size={14} /> Cadastrar escola
                     </button>
                   </div>
-                ) : schools.map(s => (
+                ) : schools.filter(s => (!soNaoVerificadas || s.verificada === false) &&
+                    (!filtroEscolas || `${s.nome} ${s.cidade || ''} ${s.uf || ''}`.toLowerCase().includes(filtroEscolas.toLowerCase())))
+                  .map(s => (
                   <div key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 hover:bg-gray-50">
                     <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                     {/* Logo */}
@@ -442,7 +593,7 @@ export default function Admin() {
                       style={{ borderColor: 'var(--border)' }}>
                       {s.logo_path ? (
                         <img
-                          src={s.logo_path?.startsWith('http') ? s.logo_path : `${import.meta.env.VITE_API_URL}/uploads/${s.logo_path}`}
+                          src={urlLogo(s.logo_path)}
                           alt={s.nome} className="w-full h-full object-contain p-1" />
                       ) : (
                         <Building2 size={22} style={{ color: 'var(--border)' }} />
@@ -453,7 +604,11 @@ export default function Admin() {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm break-words" style={{ color: 'var(--navy)' }}>{s.nome}</p>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                        {s.verificada === false && <span className="badge badge-amber text-xs">Não verificada</span>}
                         <span className="badge badge-blue text-xs">{s.plan_type}</span>
+                        {(s.cidade || s.uf) && (
+                          <span className="text-xs" style={{ color: 'var(--muted)' }}>{[s.cidade, s.uf].filter(Boolean).join('/')}</span>
+                        )}
                         <span className="text-xs" style={{ color: 'var(--muted)' }}>
                           {s.users_count} professor{s.users_count !== 1 ? 'es' : ''}
                         </span>
@@ -461,6 +616,9 @@ export default function Admin() {
                           ? <span className="text-xs font-medium" style={{ color: 'var(--teal)' }}>✓ Logo cadastrada</span>
                           : <span className="text-xs" style={{ color: '#d97706' }}>⚠ Sem logo</span>
                         }
+                        {s.criada_por_nome && (
+                          <span className="text-xs" style={{ color: 'var(--muted)' }}>· cadastrada por {s.criada_por_nome}</span>
+                        )}
                       </div>
                     </div>
                     </div>
@@ -476,6 +634,19 @@ export default function Admin() {
                         <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden"
                           onChange={e => handleUploadLogo(s.id, e.target.files[0])} />
                       </label>
+
+                      {s.verificada === false && (
+                        <button onClick={() => handleVerificar(s)} className="p-2 rounded-lg hover:bg-green-50 transition-colors"
+                          title="Marcar como conferida" style={{ color: 'var(--teal)' }}>
+                          <ShieldCheck size={15} />
+                        </button>
+                      )}
+
+                      {/* Mesclar duplicata */}
+                      <button onClick={() => setMesclarSchool(s)} className="p-2 rounded-lg hover:bg-blue-50 transition-colors"
+                        title="Mesclar com outra escola (duplicata)" style={{ color: 'var(--blue)' }}>
+                        <GitMerge size={15} />
+                      </button>
 
                       {/* Editar */}
                       <button
@@ -509,6 +680,7 @@ export default function Admin() {
       {editUser && <EditUserModal user={editUser} schools={schools} onClose={() => setEditUser(null)} onSave={fetchAll} />}
       {newSchool && <NewSchoolModal onClose={() => setNewSchool(false)} onSave={fetchAll} />}
       {editSchool && <EditSchoolModal school={editSchool} onClose={() => setEditSchool(null)} onSave={fetchAll} />}
+      {mesclarSchool && <MesclarSchoolModal school={mesclarSchool} schools={schools} onClose={() => setMesclarSchool(null)} onSave={fetchAll} />}
       {deleteSchool && <DeleteSchoolModal school={deleteSchool} onClose={() => setDeleteSchool(null)} onConfirm={handleDeleteSchool} />}
     </Layout>
   )

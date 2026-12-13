@@ -2,10 +2,10 @@
 // Combobox para seleção de escola no cadastro.
 //
 // Comportamento:
-//   - Ao digitar, busca escolas cadastradas pelo admin via API
+//   - Ao digitar, busca escolas já cadastradas no OPA (busca aproximada: ignora acentos, "E.E.", erros pequenos)
 //   - Se selecionar da lista → registra school_id + nome
-//   - Se digitar livremente → registra apenas o nome (escola não vinculada)
-//   - Mostra ícone de verificado nas escolas com logo cadastrada
+//   - Se digitar livremente → registra o nome; o backend reaproveita a escola igual ou cadastra uma nova
+//     "não verificada", que o admin confere depois. Cidade e logo o professor completa em Configurações.
 
 import { useState, useEffect, useRef } from 'react'
 import { Search, X, Check, Building2 } from 'lucide-react'
@@ -122,7 +122,9 @@ export default function SchoolCombobox({ value, onChange, error }) {
       )}
       {!selecionada && query.length >= 2 && (
         <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
-          Selecione da lista ou continue digitando para cadastrar nova
+          {sugestoes.length
+            ? 'Se a sua escola estiver na lista, selecione-a. Se não, continue: ela será cadastrada.'
+            : 'Escola nova no OPA: ela será cadastrada. Depois, em Configurações, você completa a cidade e o logo.'}
         </p>
       )}
 
@@ -132,7 +134,7 @@ export default function SchoolCombobox({ value, onChange, error }) {
           style={{ borderColor: 'var(--border)' }}>
           <div className="px-3 py-2 border-b text-xs font-semibold"
             style={{ color: 'var(--muted)', borderColor: 'var(--border)' }}>
-            {sugestoes.length} escola{sugestoes.length !== 1 ? 's' : ''} cadastrada{sugestoes.length !== 1 ? 's' : ''}
+            {query.length >= 2 ? 'É alguma destas?' : `${sugestoes.length} escola${sugestoes.length !== 1 ? 's' : ''} cadastrada${sugestoes.length !== 1 ? 's' : ''}`}
           </div>
           {sugestoes.map(escola => (
             <button
@@ -148,11 +150,10 @@ export default function SchoolCombobox({ value, onChange, error }) {
                 <p className="text-sm truncate" style={{ color: 'var(--ink)' }}>
                   {escola.nome}
                 </p>
-                {escola.tem_logo && (
-                  <p className="text-xs" style={{ color: 'var(--teal)' }}>
-                    Logo disponível
-                  </p>
-                )}
+                <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                  {[escola.cidade, escola.uf].filter(Boolean).join('/') || 'Cidade não informada'}
+                  {escola.tem_logo && <span style={{ color: 'var(--teal)' }}> · logo disponível</span>}
+                </p>
               </div>
             </button>
           ))}
