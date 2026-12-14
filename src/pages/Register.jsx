@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Eye, EyeOff, CheckCircle2 } from 'lucide-react'
+import { Eye, EyeOff, CheckCircle2, Copy, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api, mensagemErro } from '../services/api'
 import SchoolCombobox from '../components/forms/SchoolCombobox'
@@ -27,6 +27,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false)
   const [done, setDone]       = useState(false)
   const [usernameGerado, setUsernameGerado] = useState('')
+  const [copiado, setCopiado] = useState(false)
   const [escolaData, setEscolaData] = useState({ nome: '', school_id: null })
   const navigate = useNavigate()
 
@@ -57,8 +58,7 @@ export default function Register() {
       })
       setUsernameGerado(username)
       setDone(true)
-      toast.success(`Conta criada! Usuário: ${username}`)
-      setTimeout(() => navigate('/login'), 3500)
+      // Sem redirecionar sozinho: o professor precisa de tempo para anotar o usuário (antes sumia em 3,5 s).
     } catch (e) {
       const msg = mensagemErro(e, '')
       toast.error(msg === 'Usuário já existe.'
@@ -145,9 +145,23 @@ export default function Register() {
               <h2 className="font-display text-2xl" style={{ color: 'var(--navy)' }}>Conta criada!</h2>
               <div className="p-4 rounded-xl w-full" style={{ background: 'var(--slate)' }}>
                 <p className="text-xs mb-1" style={{ color: 'var(--muted)' }}>Seu usuário para login:</p>
-                <p className="font-mono font-bold text-lg" style={{ color: 'var(--navy)' }}>{usernameGerado}</p>
+                <div className="flex items-center justify-center gap-2">
+                  <p className="font-mono font-bold text-lg break-all" style={{ color: 'var(--navy)' }}>{usernameGerado}</p>
+                  <button type="button" className="btn-outline text-xs gap-1.5 py-1.5"
+                    onClick={() => navigator.clipboard?.writeText(usernameGerado).then(() => {
+                      setCopiado(true); setTimeout(() => setCopiado(false), 2000)
+                    }).catch(() => {})}>
+                    {copiado ? <Check size={13} /> : <Copy size={13} />}
+                    {copiado ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
               </div>
-              <p className="text-sm" style={{ color: 'var(--muted)' }}>Redirecionando para o login…</p>
+              <p className="text-sm" style={{ color: 'var(--muted)' }}>
+                Anote seu usuário: você vai precisar dele, com a senha, para entrar no OPA.
+              </p>
+              <button type="button" onClick={() => navigate('/login')} className="btn-primary w-full">
+                Já anotei, ir para o login
+              </button>
             </div>
           ) : (
             <>
