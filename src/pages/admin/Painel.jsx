@@ -400,21 +400,44 @@ export function UsuariosBusca({ onAbrirUsuario, onEditar, onExcluir, recarregar 
 }
 
 // ─── Assinaturas / pagamentos ─────────────────────────────────────────────────
+const URL_WEBHOOK = 'https://api.opaprof.com.br/api/asaas/webhook'
+const EVENTOS_NECESSARIOS = { CHECKOUT_PAID: 'Checkout pago', PAYMENT_CONFIRMED: 'Cobrança confirmada', PAYMENT_RECEIVED: 'Cobrança recebida' }
+
+// Lê o que o Asaas diz dos webhooks e explica, em português, o que ajustar no painel do Asaas
+function diagnosticoWebhook(lista) {
+  if (lista.length && lista[0].erro) return { ok: false, linhas: [`Não consegui ler os webhooks no Asaas: ${lista[0].erro}`] }
+  const nosso = lista.find(w => (w.url || '').replace(/\/+$/, '') === URL_WEBHOOK)
+  if (!nosso) {
+    const outros = lista.map(w => w.url).filter(Boolean)
+    return { ok: false, linhas: [
+      outros.length ? `Há webhook cadastrado, mas com outro endereço: ${outros.join(', ')}.` : 'Nenhum webhook está cadastrado na conta do Asaas.',
+      `No Asaas: Integrações, Webhooks, Adicionar (ou editar), com a URL ${URL_WEBHOOK}, versão v3, fila de sincronização ativada e a mesma senha que está no Render.`,
+    ] }
+  }
+  const linhas = []
+  if (nosso.ativo === false) linhas.push('O webhook está desativado. Edite e ative.')
+  if (nosso.tem_token === false) linhas.push('O webhook está sem senha (token de autenticação). Edite e cole a mesma senha que está no Render; sem ela o OPA recusa os avisos.')
+  if (nosso.fila_interrompida) linhas.push('A fila está pausada (o Asaas desistiu depois de erros). Edite o webhook e reative a fila de sincronização.')
+  if (nosso.falhas) linhas.push(`O Asaas registrou ${nosso.falhas} tentativa(s) com erro. Se o log do webhook mostrar 401, a senha (token) no Asaas não é a mesma do Render.`)
+  const faltam = Object.keys(EVENTOS_NECESSARIOS).filter(e => !(nosso.eventos || []).includes(e))
+  if (faltam.length) linhas.push(`Faltam os eventos: ${faltam.map(e => EVENTOS_NECESSARIOS[e]).join(', ')}.`)
+  return linhas.length ? { ok: false, linhas } : { ok: true, linhas: ['URL certa, ativo, fila funcionando e eventos de pagamento marcados.'] }
+}
 export function Assinaturas({ onAbrirUsuario, recarregar }) {
   const [status, setStatus] = useState('compras')
   const [res, setRes] = useState(null)
   const [conferindo, setConferindo] = useState(false)
   const [extra, setExtra] = useState(0)
+  const [diag, setDiag] = useState(null)
 
   // Confere no Asaas as compras que ficaram "só abriu o checkout" e liga as que foram pagas (webhook perdido)
   const conferir = async () => {
     setConferindo(true)
     try {
       const { data: r } = await api.post('/api/asaas/conciliar')
-      const parado = (r.webhooks || []).find(w => w.fila_interrompida || w.ativo === false)
       if (r.ligadas) toast.success(`${r.ligadas} pagamento(s) reconhecido(s) agora.`)
       else toast(`Nenhum pagamento novo entre ${r.conferidas} checkout(s) abertos.`)
-      if (parado) toast.error('O webhook do Asaas está pausado. Abra o Asaas, Integrações, Webhooks, e reative a fila.', { duration: 10000 })
+      setDiag(diagnosticoWebhook(r.webhooks || []))
       setExtra(n => n + 1)
     } catch (e) {
       toast.error(mensagemErro(e, 'Não foi possível conferir no Asaas.'))
@@ -452,6 +475,12 @@ export function Assinaturas({ onAbrirUsuario, recarregar }) {
         </select>
         </div>
       </div>
+      {diag && (
+        <div className="m-4 p-3 rounded-lg text-sm" style={diag.ok ? { background: '#f0fdf4', color: '#166534' } : { background: '#fef2f2', color: '#991b1b' }}>
+          <p className="font-semibold mb-1">{diag.ok ? 'Aviso automático do Asaas (webhook): configurado certo.' : 'Aviso automático do Asaas (webhook): precisa de ajuste no Asaas'}</p>
+          <ul className="list-disc ml-5 space-y-0.5">{diag.linhas.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        </div>
+      )}
       {!res ? <Carregando /> : !res.disponivel ? (
         <p className="px-4 py-12 text-center text-sm" style={{ color: 'var(--muted)' }}>As tabelas de assinatura ainda não existem neste banco.</p>
       ) : res.itens.length === 0 ? (
