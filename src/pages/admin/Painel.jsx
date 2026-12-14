@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Users, UserPlus, Activity, CreditCard, Sparkles, Gauge, Search, X, Loader2,
-  ChevronLeft, ChevronRight, Edit3, Trash2, ExternalLink, AlertTriangle, Crown,
+  ChevronLeft, ChevronRight, Edit3, Trash2, ExternalLink, AlertTriangle, Crown, RefreshCw,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { api, mensagemErro } from '../../services/api'
@@ -43,7 +43,7 @@ export const PlanoBadge = ({ plano }) => {
 
 const ROTULO_STATUS = {
   pago: { txt: 'Pago', cls: 'badge-teal' },
-  pendente: { txt: 'Não pago', cls: 'badge-amber' },
+  pendente: { txt: 'Só abriu o checkout', cls: 'badge-blue' },
   cancelado: { txt: 'Renovação desligada', cls: 'badge-red' },
   expirado: { txt: 'Expirado', cls: 'bg-gray-100 text-gray-600' },
 }
@@ -401,8 +401,25 @@ export function UsuariosBusca({ onAbrirUsuario, onEditar, onExcluir, recarregar 
 
 // ─── Assinaturas / pagamentos ─────────────────────────────────────────────────
 export function Assinaturas({ onAbrirUsuario, recarregar }) {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState('compras')
   const [res, setRes] = useState(null)
+  const [conferindo, setConferindo] = useState(false)
+  const [extra, setExtra] = useState(0)
+
+  // Confere no Asaas as compras que ficaram "só abriu o checkout" e liga as que foram pagas (webhook perdido)
+  const conferir = async () => {
+    setConferindo(true)
+    try {
+      const { data: r } = await api.post('/api/asaas/conciliar')
+      const parado = (r.webhooks || []).find(w => w.fila_interrompida || w.ativo === false)
+      if (r.ligadas) toast.success(`${r.ligadas} pagamento(s) reconhecido(s) agora.`)
+      else toast(`Nenhum pagamento novo entre ${r.conferidas} checkout(s) abertos.`)
+      if (parado) toast.error('O webhook do Asaas está pausado. Abra o Asaas, Integrações, Webhooks, e reative a fila.', { duration: 10000 })
+      setExtra(n => n + 1)
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Não foi possível conferir no Asaas.'))
+    } finally { setConferindo(false) }
+  }
 
   useEffect(() => {
     let vivo = true
@@ -411,21 +428,29 @@ export function Assinaturas({ onAbrirUsuario, recarregar }) {
       .then(x => vivo && setRes(x.data))
       .catch(e => { if (vivo) { toast.error(mensagemErro(e, 'Erro ao carregar pagamentos.')); setRes({ disponivel: true, itens: [] }) } })
     return () => { vivo = false }
-  }, [status, recarregar])
+  }, [status, recarregar, extra])
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b" style={{ borderColor: 'var(--border)' }}>
         <p className="text-xs max-w-xl" style={{ color: 'var(--muted)' }}>
           Compras feitas pelo checkout do Asaas. As renovações automáticas do cartão aparecem como extensão da data "Válido até", não como linha nova.
+          Quem só abriu o checkout e não pagou fica fora da lista; escolha "Só abriu o checkout" para ver.
         </p>
+        <div className="flex items-center gap-2">
+        <button onClick={conferir} disabled={conferindo} className="btn-ghost text-sm inline-flex items-center gap-1.5"
+          title="Confere no Asaas se algum checkout aberto já foi pago">
+          <RefreshCw size={14} className={conferindo ? 'animate-spin' : ''} /> Conferir pagamentos no Asaas
+        </button>
         <select value={status} onChange={e => setStatus(e.target.value)} className="input py-2 text-sm w-auto" aria-label="Status">
-          <option value="">Todos os status</option>
+          <option value="compras">Compras</option>
+          <option value="">Tudo, com checkouts abertos</option>
           <option value="pago">Pago</option>
-          <option value="pendente">Não pago</option>
+          <option value="pendente">Só abriu o checkout</option>
           <option value="cancelado">Renovação desligada</option>
           <option value="expirado">Expirado</option>
         </select>
+        </div>
       </div>
       {!res ? <Carregando /> : !res.disponivel ? (
         <p className="px-4 py-12 text-center text-sm" style={{ color: 'var(--muted)' }}>As tabelas de assinatura ainda não existem neste banco.</p>
