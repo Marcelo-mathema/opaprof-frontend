@@ -11,6 +11,7 @@ import { planosAPI, mensagemErro } from '../services/api'
 import { useAuthStore } from '../store/authStore'
 import { useBNCC } from '../hooks/useBNCC'
 import PDFPreviewModal from '../components/PDFPreviewModal'
+import AvisoCotaIA, { avisoDeCota } from '../components/AvisoCotaIA'
 import CompetenciasSelector from '../components/forms/CompetenciasSelector'
 import Layout from '../components/layout/Layout'
 import BNCCSelector from '../components/forms/BNCCSelector'
@@ -145,6 +146,8 @@ export default function PlanoForm() {
 
   const [loadingIA, setLoadingIA]   = useState(false)
   const [loadingSAA, setLoadingSAA] = useState(false)
+  // Cota de IA esgotada: aviso fixo perto do botão que foi usado ({ ...detalhe, kind: 'plano' | 'saa' })
+  const [avisoCota, setAvisoCota] = useState(null)
   const [loadingPDF, setLoadingPDF] = useState(false)
   // Pré-visualização do PDF
   const [preview, setPreview] = useState({ open: false, url: '', filename: '' })
@@ -216,7 +219,7 @@ export default function PlanoForm() {
   const handleGerarIA = async () => {
     const v = getValues()
     if (!v.tema) return toast.error('Informe o Tema antes de usar a IA.')
-    setLoadingIA(true)
+    setLoadingIA(true); setAvisoCota(null)
     try {
       const result = await planosAPI.gerarIA({
         disciplina: v.disciplina, serie: v.serie, tema: v.tema,
@@ -230,7 +233,9 @@ export default function PlanoForm() {
       setUsouIA(true)
       toast.success('Planejamento gerado com IA!')
     } catch (e) {
-      toast.error(mensagemErro(e, 'Erro ao usar IA.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
+      const cota = avisoDeCota(e)
+      if (cota) setAvisoCota({ ...cota, kind: 'plano' })
+      else toast.error(mensagemErro(e, 'Erro ao usar IA.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
     } finally {
       setLoadingIA(false)
     }
@@ -241,7 +246,7 @@ export default function PlanoForm() {
     if (!v.tema) return toast.error('Informe o Tema antes de gerar o relatório.')
     if (necessidades.includes('Outra') && !outraDesc.trim())
       return toast.error("Descreva a necessidade em 'Outra' ou desmarque-a.")
-    setLoadingSAA(true)
+    setLoadingSAA(true); setAvisoCota(null)
     try {
       const result = await planosAPI.gerarSAA({
         disciplina: v.disciplina, serie: v.serie, tema: v.tema,
@@ -252,7 +257,9 @@ export default function PlanoForm() {
       setUsouIA(true)
       toast.success('Relatório de inclusão gerado!')
     } catch (e) {
-      toast.error(mensagemErro(e, 'Erro ao gerar relatório de inclusão.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
+      const cota = avisoDeCota(e)
+      if (cota) setAvisoCota({ ...cota, kind: 'saa' })
+      else toast.error(mensagemErro(e, 'Erro ao gerar relatório de inclusão.'), { duration: e.response?.status === 429 ? 10000 : 4000 })
     } finally {
       setLoadingSAA(false)
     }
@@ -363,6 +370,10 @@ export default function PlanoForm() {
           </div>
 
           <div className="flex flex-col gap-4">
+
+            {avisoCota?.kind === 'plano' && (
+              <AvisoCotaIA aviso={avisoCota} onFechar={() => setAvisoCota(null)} />
+            )}
 
             {/* 1. Identificação */}
             <Section title="1. Identificação">
@@ -580,6 +591,11 @@ export default function PlanoForm() {
                     {loadingSAA ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                     {loadingSAA ? 'Gerando relatório…' : 'Gerar Relatório SAA com IA'}
                   </button>
+                  {avisoCota?.kind === 'saa' && (
+                    <div className="mb-5">
+                      <AvisoCotaIA aviso={avisoCota} onFechar={() => setAvisoCota(null)} />
+                    </div>
+                  )}
                   {watch('saa_text') && (
                     <div>
                       <label className="label">Sugestão de Atividade Adaptada (SAA)</label>
