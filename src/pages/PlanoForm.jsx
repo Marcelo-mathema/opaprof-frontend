@@ -176,10 +176,12 @@ export default function PlanoForm() {
   })
 
   const serieAtual = watch('serie')
-  // Admin edita a disciplina pelo select (registrado no form);
-  // professor comum vê um campo read-only, que não é registrado —
-  // por isso o fallback para user.disciplina.
-  const disciplinaAtual = watch('disciplina') || user?.disciplina || ''
+  // Disciplina é livre em cada plano (professor do Fundamental I dá várias disciplinas).
+  // O cadastro só sugere a disciplina inicial; nome, escola e MASP continuam travados.
+  const disciplinaAtual = watch('disciplina') || ''
+  // Planos antigos ou cadastros podem ter um nome fora da lista: mantém como opção.
+  const opcoesDisciplina = disciplinaAtual && !DISCIPLINAS.includes(disciplinaAtual)
+    ? [disciplinaAtual, ...DISCIPLINAS] : DISCIPLINAS
   const disciplinaBNCC = disciplinaParaBNCC(disciplinaAtual, serieAtual)
 
   // Carrega plano existente ao editar
@@ -187,7 +189,7 @@ export default function PlanoForm() {
     if (isEditing) {
       planosAPI.get(id).then((p) => {
         reset({
-          disciplina: p.disciplina, serie: p.serie, turma: p.turma,
+          disciplina: p.disciplina || user?.disciplina || '', serie: p.serie, turma: p.turma,
           data_aula: p.data_aula, tema: p.tema, duracao: p.duracao,
           competencias: p.competencias, descricao: p.descricao,
           codigos: p.codigos, habilidades: p.habilidades,
@@ -370,7 +372,7 @@ export default function PlanoForm() {
                 style={{ background: '#fef3c7', border: '1px solid #fde68a', color: '#92400e' }}>
                 <Info size={14} className="flex-shrink-0 mt-0.5" />
                 <span>
-                  Os campos <strong>Professor, Disciplina, Escola e MASP</strong> são preenchidos automaticamente
+                  Os campos <strong>Professor, Escola e MASP</strong> são preenchidos automaticamente
                   com os dados do seu cadastro. {isAdmin
                     ? 'Como administrador, você pode editar esses campos.'
                     : 'Para alterá-los, entre em contato com o administrador.'}
@@ -408,27 +410,13 @@ export default function PlanoForm() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                {/* Disciplina — somente leitura se não for admin */}
+                {/* Disciplina — editável por todos, em cada plano */}
                 <div>
-                  <div className="flex items-center gap-1.5 mb-1.5">
-                    <label className="label mb-0">Disciplina</label>
-                    {!isAdmin && (
-                      <span className="flex items-center gap-1 text-xs px-1.5 py-0.5 rounded"
-                        style={{ background: '#fef3c7', color: '#92400e' }}>
-                        <Lock size={9} /> Admin
-                      </span>
-                    )}
-                  </div>
-                  {isAdmin ? (
-                    <select className="select" {...register('disciplina')}>
-                      <option value="">Selecione…</option>
-                      {DISCIPLINAS.map(d => <option key={d}>{d}</option>)}
-                    </select>
-                  ) : (
-                    <div className="input" style={{ background: 'var(--slate)', cursor: 'default' }}>
-                      {user?.disciplina || '—'}
-                    </div>
-                  )}
+                  <label className="label">Disciplina</label>
+                  <select className="select" {...register('disciplina')}>
+                    <option value="">Selecione…</option>
+                    {opcoesDisciplina.map(d => <option key={d}>{d}</option>)}
+                  </select>
                 </div>
 
                 {/* Série — editável por todos */}
