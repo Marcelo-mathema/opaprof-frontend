@@ -230,8 +230,6 @@ export default function PlanoForm() {
       setValue('desenvolvimento', result.desenvolvimento)
       setValue('conclusao', result.conclusao)
       setValue('bibliografia', result.bibliografia)
-      // Sem duração informada, a IA planeja 1 aula e devolve a soma dos tempos das etapas.
-      if (!(v.duracao || '').trim() && result.duracao) setValue('duracao', result.duracao)
       setUsouIA(true)
       toast.success('Planejamento gerado com IA!')
     } catch (e) {
@@ -527,7 +525,7 @@ export default function PlanoForm() {
                   <label className="label">Bibliografia</label>
                   <textarea className="textarea" rows={3} {...register('bibliografia')} />
                   <p className="text-xs text-amber-700 mt-1">
-                    Referências sugeridas pela IA podem conter erros. Confira autor, título e editora antes de imprimir.
+                    Referências básicas da área, sugeridas pelo OPA. Acrescente o livro didático adotado pela turma.
                   </p>
                 </div>
               </div>
