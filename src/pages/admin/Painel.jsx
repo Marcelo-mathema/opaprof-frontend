@@ -435,6 +435,7 @@ export function Assinaturas({ onAbrirUsuario, recarregar }) {
     setConferindo(true)
     try {
       const { data: r } = await api.post('/api/asaas/conciliar')
+      if (r.renovacoes) toast.success(`${r.renovacoes} cobrança(s) Pix de renovação enviada(s).`)
       if (r.ligadas) toast.success(`${r.ligadas} pagamento(s) reconhecido(s) agora.`)
       else toast(`Nenhum pagamento novo entre ${r.conferidas} checkout(s) abertos.`)
       setDiag(diagnosticoWebhook(r.webhooks || []))
@@ -442,6 +443,19 @@ export function Assinaturas({ onAbrirUsuario, recarregar }) {
     } catch (e) {
       toast.error(mensagemErro(e, 'Não foi possível conferir no Asaas.'))
     } finally { setConferindo(false) }
+  }
+
+  // Cadastra/corrige o webhook no Asaas com a senha do servidor: os próximos pagamentos entram sozinhos
+  const [corrigindo, setCorrigindo] = useState(false)
+  const corrigirWebhook = async () => {
+    setCorrigindo(true)
+    try {
+      const { data: r } = await api.post('/api/asaas/webhook/configurar')
+      toast.success(r.acao === 'criado' ? 'Webhook criado no Asaas.' : 'Webhook corrigido no Asaas.')
+      setDiag(diagnosticoWebhook([r.webhook]))
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Não foi possível configurar o webhook.'), { duration: 10000 })
+    } finally { setCorrigindo(false) }
   }
 
   useEffect(() => {
@@ -464,6 +478,10 @@ export function Assinaturas({ onAbrirUsuario, recarregar }) {
         <button onClick={conferir} disabled={conferindo} className="btn-ghost text-sm inline-flex items-center gap-1.5"
           title="Confere no Asaas se algum checkout aberto já foi pago">
           <RefreshCw size={14} className={conferindo ? 'animate-spin' : ''} /> Conferir pagamentos no Asaas
+        </button>
+        <button onClick={corrigirWebhook} disabled={corrigindo} className="btn-ghost text-sm inline-flex items-center gap-1.5"
+          title="Cadastra ou corrige no Asaas o aviso automático de pagamento (webhook)">
+          <RefreshCw size={14} className={corrigindo ? 'animate-spin' : ''} /> Corrigir aviso automático
         </button>
         <select value={status} onChange={e => setStatus(e.target.value)} className="input py-2 text-sm w-auto" aria-label="Status">
           <option value="compras">Compras</option>

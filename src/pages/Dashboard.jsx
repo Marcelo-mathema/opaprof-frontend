@@ -107,6 +107,25 @@ function PlanUsageBar({ usage, onUpgradeClick }) {
 }
 
 // Aviso de fevereiro: anuncia a mudança do gratuito e a oferta de fundador (o servidor diz quando mostrar)
+// Pix não renova sozinho: avisa nos últimos 7 dias e leva ao Pix da renovação (o Asaas também manda por e-mail)
+function AvisoRenovacao({ st }) {
+  if (!st || st.metodo !== 'pix' || st.dias_para_vencer == null || st.dias_para_vencer > 7 || st.dias_para_vencer < 0) return null
+  const d = st.dias_para_vencer
+  const quando = d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`
+  return (
+    <div className="card p-4 mb-6 fade-in" style={{ borderColor: '#f59e0b', background: '#fffbeb' }}>
+      <p className="text-sm font-semibold" style={{ color: '#92400e' }}>Seu plano Professor vence {quando} ({st.valido_ate}).</p>
+      <p className="text-sm mt-1" style={{ color: '#92400e' }}>
+        O Pix não renova sozinho. {st.renovacao_url ? 'Já enviamos a cobrança para o seu e-mail; você também pode pagar por aqui.' : 'Renove para não perder o acesso.'}
+      </p>
+      <a href={st.renovacao_url || '/precos'} target={st.renovacao_url ? '_blank' : undefined} rel="noopener noreferrer"
+        className="inline-block text-sm font-semibold mt-2" style={{ color: 'var(--teal)' }}>
+        Pagar o Pix da renovação
+      </a>
+    </div>
+  )
+}
+
 function AvisoMudanca({ regras, onPrecos }) {
   const chave = 'opa_aviso_mudanca_' + (regras?.gratuito_limitado_desde || '')
   const [fechado, setFechado] = useState(() => localStorage.getItem(chave) === '1')
@@ -162,6 +181,11 @@ export default function Dashboard() {
   }
 
   useEffect(() => { fetchData() }, [])
+  const [assin, setAssin] = useState(null)
+  useEffect(() => {
+    if (!COBRANCA_ATIVA || (user?.plan_type || 'free') === 'free') return
+    api.get('/api/asaas/status').then(r => setAssin(r.data)).catch(() => {})
+  }, [user])
   useEffect(() => {
     if ((user?.plan_type || 'free') !== 'free') return
     api.get('/api/asaas/precos').then(r => setRegras(r.data?.regras || null)).catch(() => {})
@@ -238,6 +262,7 @@ export default function Dashboard() {
         {/* Barra de uso / trial */}
         <PlanUsageBar usage={usage} onUpgradeClick={() => navigate('/precos')} />
         <AvisoMudanca regras={regras} onPrecos={() => navigate('/precos')} />
+        <AvisoRenovacao st={assin} />
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
